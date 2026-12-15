@@ -1,0 +1,8 @@
+.godot/
+*.import.tmp
+/android/build/
+export/
+*.apk
+*.aab
+*.keystore
+!debug.keystore

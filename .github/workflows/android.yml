@@ -1,0 +1,125 @@
+# Trick Door Android build — runs on GitHub's own machines (free and unlimited for PUBLIC repos).
+# Snug free-plan recipe (claude/github-free-plan-ci.md): APK goes to a release page, never to
+# Actions artifacts; only the self-test report is kept on failure, for 1 day.
+name: Android build
+
+on:
+  push:
+    branches: [main, 'release/**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot + export templates
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-stable-v1
+
+      - name: Download Godot + export templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sL -o g.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -oq g.zip && mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot && rm g.zip
+          TPL="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          curl -sL -o t.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          mkdir -p "$TPL" && unzip -oq t.tpz -d tpl && mv tpl/templates/* "$TPL"/ && rm -rf tpl t.tpz
+          ls "$TPL" | head
+
+      - name: Point Godot at the Android SDK and Java
+        run: |
+          mkdir -p ~/.config/godot
+          for f in editor_settings-4.tres editor_settings-${GODOT_VERSION}.tres; do
+            cat > ~/.config/godot/$f <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          done
+          cat ~/.config/godot/editor_settings-4.tres
+
+      - name: Self-test (every room beatable + trolls first-timers + played through the UI)
+        run: |
+          ~/godot/godot --headless --path . --import >/dev/null 2>&1 || true
+          ~/godot/godot --headless --path . -- --selftest --offline 2>&1 | tee selftest.log
+          grep -q "== PASS" selftest.log
+
+      - name: Stamp build number
+        run: sed -i "s/const BUILD_STAMP := \"local\"/const BUILD_STAMP := \"${GITHUB_RUN_NUMBER}\"/" autoload/LiveOps.gd
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ env.GODOT_VERSION }}-${{ hashFiles('addons/admob/android/bin/**/*.gd') }}
+
+      - name: Export debug APK (Gradle build + AdMob, fixed debug keystore)
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/android/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p export
+          ~/godot/godot --headless --path . --install-android-build-template --export-debug "Android" export/trickdoor-test.apk 2>&1 | tee export.log
+          test -s export/trickdoor-test.apk
+          ls -la export
+
+      - name: Put the APK on this version's release page
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: export/trickdoor-test.apk
+          prerelease: true
+
+      - name: Put the test APK on the "test-build" release page
+        if: github.ref_name == 'main' || startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="Newest test version (build #${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}). Download trickdoor-test.apk below and install it."
+          if gh release view test-build >/dev/null 2>&1; then
+            gh release upload test-build export/trickdoor-test.apk --clobber
+            gh release edit test-build --notes "$NOTES"
+          else
+            gh release create test-build export/trickdoor-test.apk --prerelease --title "Test version (newest)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+
+      - name: Keep logs on failure (1 day)
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            selftest.log
+            export.log
+          retention-days: 1
