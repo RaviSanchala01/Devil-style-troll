@@ -23,6 +23,13 @@ func _ready() -> void:
 	var offers := HBoxContainer.new()
 	offers.add_theme_constant_override("separation", 16)
 	col.add_child(offers)
+	var store_open: bool = Studio.store_ready()
+	if not store_open:
+		var soon := UITheme.card(Color("#3A2140"), UITheme.GOLD_DARK, 16)
+		soon.add_child(UITheme.rich("[b]Starter Pack, No Ads and coin packs arrive in the next update.[/b] Earn coins by clearing rooms and from free videos below.", 28, UITheme.INK, true))
+		col.add_child(soon)
+		col.move_child(soon, offers.get_index())
+		offers.visible = false
 	if not GameManager.starter_bought and LiveOps.get_bool("shop.starterPack.enabled", true):
 		offers.add_child(_offer("skin_gold", "STARTER PACK", "Golden One skin + 2,000 coins + 10 hints + 3 skips. One time only.", Studio.product_price("starter_pack"), UITheme.PURPLE, func() -> void: _buy("starter_pack")))
 	if not GameManager.no_ads:
@@ -42,7 +49,7 @@ func _ready() -> void:
 				AudioSynth.play_coin()
 				main.toast("+%d coins!" % amt)
 				main.show_screen("shop"))))
-	for id in ["coins_small", "coins_medium", "coins_large"]:
+	for id in (["coins_small", "coins_medium", "coins_large"] if store_open else []):
 		var n := int(Studio.PRODUCT_GIVES[id]["coins"])
 		coins.add_child(_tile("coin", "%s coins" % UITheme.format_int(n), Studio.product_price(id), UITheme.GOLD, func() -> void: _buy(id), "BEST VALUE" if id == "coins_large" else ""))
 
@@ -66,6 +73,8 @@ func _ready() -> void:
 			main.show_screen("shop")
 		else:
 			main.not_enough_coins()))
+	if not store_open:
+		return
 	var restore := UITheme.make_button("Restore purchases", UITheme.GREY, UITheme.GREY_DARK, 28, 80)
 	restore.pressed.connect(func() -> void:
 		Studio.restore_purchases()

@@ -49,8 +49,13 @@ func _skin_card(id: String) -> Control:
 			GameManager.equip_skin(id)
 			main.show_screen("skins"))
 	elif price < 0:
-		b = UITheme.make_button("Starter Pack", UITheme.PURPLE, UITheme.PURPLE_DARK, 26, 76)
-		b.pressed.connect(func() -> void: main.show_screen("shop"))
+		var open: bool = Studio.store_ready()
+		b = UITheme.make_button("Starter Pack" if open else "Coming soon", UITheme.PURPLE if open else UITheme.GREY, UITheme.PURPLE_DARK if open else UITheme.GREY_DARK, 26, 76)
+		b.pressed.connect(func() -> void:
+			if open:
+				main.show_screen("shop")
+			else:
+				main.toast("The Golden One comes with the Starter Pack in the next update!"))
 	else:
 		b = UITheme.make_button("%s coins" % UITheme.format_int(price), UITheme.GOLD, UITheme.GOLD_DARK, 28, 76)
 		b.pressed.connect(func() -> void:

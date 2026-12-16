@@ -58,7 +58,7 @@ func _ready() -> void:
 				AudioSynth.play_coin()
 				main.toast("+%d coins!" % amt)
 				main.show_screen("home"))))
-	if not GameManager.starter_bought and LiveOps.get_bool("shop.starterPack.enabled", true) and GameManager.levels_played >= 2:
+	if Studio.store_ready() and not GameManager.starter_bought and LiveOps.get_bool("shop.starterPack.enabled", true) and GameManager.levels_played >= 2:
 		small.add_child(_wide_button("crown", "Starter Pack " + Studio.product_price("starter_pack"), UITheme.PURPLE, UITheme.PURPLE_DARK, func() -> void: main.show_screen("shop")))
 	_check_login.call_deferred()
 

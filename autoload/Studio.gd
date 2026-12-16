@@ -69,6 +69,16 @@ func is_simulated() -> bool:
 	return ads == null
 
 
+## Can real-money products be sold right now? True with the Play Billing plugin. Without it,
+## test/debug builds use the labelled simulated purchase screen, but a RELEASE build (the one
+## uploaded to Google Play) must never hand out paid items for free, so the shop says
+## "coming soon" there instead.
+func store_ready() -> bool:
+	if Engine.has_singleton(BILLING_SINGLETON):
+		return true
+	return OS.is_debug_build() or OS.get_cmdline_user_args().has("--selftest")
+
+
 ## Ad-revenue milestone events (ad_rev_01/02/05/10) so Google Ads can find valuable players.
 func _on_ad_revenue(format: String, usd: float) -> void:
 	var before := float(GameManager.stats.get("ad_rev_total", 0.0))
@@ -262,6 +272,11 @@ func product_price(id: String) -> String:
 
 func purchase(id: String, on_done: Callable = func(_ok: bool) -> void: pass) -> void:
 	if not PRODUCTS.has(id):
+		on_done.call(false)
+		return
+	if not store_ready():
+		if host and host.has_method("toast"):
+			host.toast("The shop opens in the next update!")
 		on_done.call(false)
 		return
 	log_event("iap_start", {"product": id})
