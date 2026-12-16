@@ -52,5 +52,12 @@ kill $LOGPID 2>/dev/null
   echo '```'
   grep -E "godot" logcat.txt | grep -iE "error|warn" | sort | uniq -c | sort -rn | head -30
   echo '```'
-} >> "$SUM"
+} > report.md
+cat report.md                      # in the job log (readable via the API)
+cat report.md >> "$SUM"            # on the run's summary page
+echo "=== context around each death ==="
+grep -nE "Process $PKG .*has died|Fatal signal|FATAL EXCEPTION|am_proc_died|am_crash|Force finishing|lowmemorykiller|onTrimMemory|Killing .*$PKG" logcat.txt | head -40
+for ln in $(grep -nE "Fatal signal|FATAL EXCEPTION|has died: |am_crash" logcat.txt | cut -d: -f1 | head -3); do
+  echo "----- line $ln -----"; sed -n "$((ln-60)),$((ln+40))p" logcat.txt | grep -vE "chatty|netsim|EGL_emulation|gralloc" | cut -c1-260
+done
 [ "$RESTARTS" -eq 0 ]
