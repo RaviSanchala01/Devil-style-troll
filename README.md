@@ -14,6 +14,17 @@ a death counter you'll want to share. Godot 4.8, GDScript, Android (landscape).
 - Trap engine is data: rooms are 32×18 ASCII maps + traps (`scripts/game/Levels.gd`, format in `World.gd`)
 - Some rooms change after you die (the trick you just learned stops working)
 
+## Look, feel, sound
+- **Player:** `scripts/art/StickmanPuppet.gd`, a ~68 px procedural stickman (ink outline + white core),
+  with expressions, run/jump/fall animation and a 6-piece shatter that tumbles on the tiles.
+- **Controls:** `scripts/game/TouchControls.gd`: a slide rocker (◀|▶) + a big JUMP pill, haptics, auto-hidden
+  when a keyboard is used.
+- **Boot:** no Godot logo. The native boot splash is plain #1D1E2C; `scenes/Boot.tscn` drops the logo
+  (`assets/brand/`) in, shows a loading bar and loads `Main.tscn` on a thread.
+- **Home:** comic logo (Lilita One font, OFL, `assets/fonts/`) with a trapdoor O, plus a looping demo room.
+- **Music:** `autoload/MusicManager.gd` renders a 16 s seamless loop once (120 BPM, marimba + bass) on the
+  "Music" bus; ♪ buttons on the HUDs. Add `--musicwav=/abs/path.wav` to the self-test to export it.
+
 ## Run the tests
 ```bash
 godot --headless --path . -- --selftest --offline     # full self-test (CI runs this)

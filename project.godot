@@ -17,9 +17,11 @@ general/ios/enabled=false
 config/name="Trick Door: Troll Levels"
 config/description="Every door lies. A troll platformer of fake floors, running doors and sneaky traps."
 config/version="1.0.0"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
-boot_splash/bg_color=Color(0.965, 0.698, 0.42, 1)
+boot_splash/bg_color=Color(0.113725, 0.117647, 0.172549, 1)
+boot_splash/show_image=false
+boot_splash/stretch_mode=0
 config/icon="res://assets/icon/icon_192.png"
 
 [autoload]
@@ -28,6 +30,7 @@ GameManager="*res://autoload/GameManager.gd"
 AudioSynth="*res://autoload/AudioSynth.gd"
 LiveOps="*res://autoload/LiveOps.gd"
 Studio="*res://autoload/Studio.gd"
+MusicManager="*res://autoload/MusicManager.gd"
 
 [display]
 

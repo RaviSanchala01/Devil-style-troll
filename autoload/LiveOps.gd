@@ -87,7 +87,7 @@ const DEFAULTS := {
 	"trickdoor.tipAfterDeaths": 3,
 	"trickdoor.solutionAfterDeaths": 5,
 	"trickdoor.adEveryDeaths": 15,
-	"trickdoor.respawnDelay": 0.6,
+	"trickdoor.respawnDelay": 0.25,
 	"trickdoor.dailyMinLevel": 3,
 	"trickdoor.mercyAfterDeaths": 20,
 	# Endless: hard multi-story tower at room 15, then every difficulty.hardEvery rooms

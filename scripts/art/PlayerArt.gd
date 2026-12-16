@@ -13,9 +13,9 @@ static func rounded(ci: CanvasItem, r: Rect2, rad: float, col: Color) -> void:
 
 
 ## Draws the player (the bold stickman) standing idle with feet on `foot`.
-## `squash` is the size/scale (1 = in-game size, about 44 px tall).
+## `squash` is the menu size (1 = about 44 px tall, so icon layouts keep their size).
 static func paint_player(ci: CanvasItem, foot: Vector2, squash: Vector2, skin_id: String, facing: int, t: float, alpha: float = 1.0) -> void:
-	StickmanVisuals.paint_idle(ci, foot, squash, skin_id, facing, t, alpha)
+	StickmanPuppet.paint_idle(ci, foot, squash * (44.0 / 68.0), skin_id, facing, t, alpha)
 
 
 ## Exit door. `teeth` turns it into the biting fake door.

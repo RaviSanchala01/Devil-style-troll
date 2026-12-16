@@ -11,7 +11,7 @@ var key := "1"
 var lv: Dictionary
 var world: World
 var view: WorldView
-var pad: TouchPad
+var pad: TouchControls
 var demo_bot: Bot = null
 
 var _acc := 0.0
@@ -53,7 +53,7 @@ func _ready() -> void:
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.skin_id = GameManager.skin
 	add_child(view)
-	pad = TouchPad.new()
+	pad = TouchControls.new()
 	add_child(pad)
 	_build_hud()
 	_start_attempt()
@@ -83,6 +83,7 @@ func _build_hud() -> void:
 	var pause := UITheme.icon_button("pause", Color(0.1, 0.07, 0.13, 0.75), Color(0, 0, 0, 0.5), 92)
 	pause.pressed.connect(show_pause)
 	top.add_child(pause)
+	top.add_child(MusicManager.make_toggle(76))
 	var title := "%s  %s" % [("DAILY" if key == "daily" else ("⚠ HARD ROOM " if lv.get("hard", false) else "ROOM ") + key), str(lv["name"]).to_upper()]
 	var tl := UITheme.label(title, 34, Color.WHITE, Color("#2B1B33"))
 	top.add_child(tl)
@@ -210,7 +211,7 @@ func _notification(what: int) -> void:
 
 # --- Death --------------------------------------------------------------------
 func _on_death() -> void:
-	_respawn_t = LiveOps.get_float("trickdoor.respawnDelay", 0.6)
+	_respawn_t = LiveOps.get_float("trickdoor.respawnDelay", 0.25)
 	AudioSynth.play_die()
 	if demo_bot != null:
 		return

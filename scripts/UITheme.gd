@@ -251,3 +251,13 @@ static func format_int(n: int) -> String:
 		out = "," + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
+
+
+static var _title_font: Font
+
+
+## Chunky comic font (Lilita One, OFL) for the logo, PLAY and big titles.
+static func title_font() -> Font:
+	if _title_font == null:
+		_title_font = load("res://assets/fonts/LilitaOne-Regular.ttf")
+	return _title_font

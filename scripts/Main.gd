@@ -67,6 +67,9 @@ func _ready() -> void:
 		if e is InputEventMouseButton and e.pressed: show_screen("shop"))
 	hints_pill.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed: show_screen("shop"))
+	var note := MusicManager.make_toggle(80)
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_hud.add_child(note)
 	var gear := UITheme.icon_button("gear", UITheme.GREY, UITheme.GREY_DARK, 92)
 	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gear.pressed.connect(show_settings)
@@ -490,6 +493,17 @@ func show_settings() -> void:
 		var m := AudioSynth.toggle_mute()
 		snd.text = "Sound: " + ("OFF" if m else "ON"))
 	vb.add_child(snd)
+	var mus := UITheme.make_button("Music: " + ("ON" if GameManager.music_on else "OFF"), UITheme.SKY, UITheme.SKY_DARK, 36, 96)
+	mus.pressed.connect(func() -> void:
+		var on: bool = MusicManager.toggle()
+		mus.text = "Music: " + ("ON" if on else "OFF"))
+	vb.add_child(mus)
+	var vib := UITheme.make_button("Vibration: " + ("ON" if GameManager.haptics_on else "OFF"), UITheme.SKY, UITheme.SKY_DARK, 36, 96)
+	vib.pressed.connect(func() -> void:
+		GameManager.haptics_on = not GameManager.haptics_on
+		GameManager.save_game()
+		vib.text = "Vibration: " + ("ON" if GameManager.haptics_on else "OFF"))
+	vb.add_child(vib)
 	var rate := UITheme.make_button("Rate Trick Door", UITheme.GOLD, UITheme.GOLD_DARK, 36, 96)
 	rate.pressed.connect(func() -> void:
 		close_modal()

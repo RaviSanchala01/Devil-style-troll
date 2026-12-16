@@ -201,6 +201,15 @@ static func paint(ci: CanvasItem, k: String) -> void:
 					ci.draw_rect(Rect2(22 + c * 22, 50 + r * 18, 12, 10), Color("#90A4AE"))
 		"chief", "detective", "avatar":
 			IconRect.paint_face(ci, k == "chief")
+		"music", "music_off":
+			ci.draw_line(Vector2(38, 22), Vector2(78, 14), W, 9)
+			ci.draw_line(Vector2(38, 22), Vector2(38, 70), W, 7)
+			ci.draw_line(Vector2(78, 14), Vector2(78, 62), W, 7)
+			ci.draw_circle(Vector2(30, 72), 11, W)
+			ci.draw_circle(Vector2(70, 64), 11, W)
+			if k == "music_off":
+				ci.draw_line(Vector2(14, 86), Vector2(88, 12), Color("#2B1B33"), 14)
+				ci.draw_line(Vector2(14, 86), Vector2(88, 12), Color("#FF5A5F"), 8)
 		"skull":
 			ci.draw_circle(Vector2(50, 44), 36, W)
 			ci.draw_rect(Rect2(32, 62, 36, 24), W)

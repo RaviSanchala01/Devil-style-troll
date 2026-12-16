@@ -18,15 +18,20 @@ var _floaters: Array = []        # {text, p, life}
 
 var scale_f := 1.0
 var origin := Vector2.ZERO
-var stick: StickmanVisuals
+var stick: StickmanPuppet
 var _sh := Vector2.ZERO
+var view_cells := Rect2(0, 0, World.COLS, World.ROWS)   # part of the room to show (tiles)
+var quiet := false                                      # no screen shake (menu diorama)
+var _bubble := ""
+var _bubble_t := 0.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stick = StickmanVisuals.new()
+	stick = StickmanPuppet.new()
 	stick.auto_drive = false
 	stick.max_speed = World.RUN
+	stick.solid_at = _solid_at_screen   # broken pieces bounce on the real tiles
 	add_child(stick)
 
 
@@ -35,12 +40,13 @@ func set_world(w: World, palette: Dictionary) -> void:
 	pal = palette
 	_bite_door = Vector2(-1, -1)
 	if stick:
-		stick.revive()
+		stick.revive(stick.dead)   # smoke puff when coming back after a death
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	_shake = maxf(0.0, _shake - delta * 2.5)
+	_bubble_t = maxf(0.0, _bubble_t - delta)
+	_shake = 0.0 if quiet else maxf(0.0, _shake - delta * 2.5)
 	for p in _parts:
 		p["v"] = (p["v"] as Vector2) + Vector2(0, 2600.0 * delta)
 		p["p"] = (p["p"] as Vector2) + (p["v"] as Vector2) * delta
@@ -54,14 +60,34 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Scale + origin so `view_cells` fills the control.
+func _fit() -> void:
+	var vs := view_cells.size * World.T
+	scale_f = minf(size.x / vs.x, size.y / vs.y)
+	origin = (size - vs * scale_f) / 2.0 - view_cells.position * World.T * scale_f
+
+
+## A comic speech bubble above the stickman.
+func say(text: String, secs: float = 1.8) -> void:
+	_bubble = text
+	_bubble_t = secs
+
+
+## Is this screen point inside a solid tile (or below the room)? Used by the shatter pieces.
+func _solid_at_screen(gp: Vector2) -> bool:
+	if world == null or scale_f <= 0.0:
+		return false
+	var p := (gp - global_position - origin) / scale_f / World.T
+	if p.y >= World.ROWS:
+		return false
+	return world.is_solid_cell(int(floor(p.x)), int(floor(p.y)))
+
+
 ## Keeps the stickman glued to the simulated player (feet = bottom-centre of the hitbox).
 func _update_stick(delta: float) -> void:
 	if stick == null or world == null:
 		return
-	var W := World.COLS * World.T
-	var H := World.ROWS * World.T
-	scale_f = minf(size.x / W, size.y / H)
-	origin = (size - Vector2(W, H) * scale_f) / 2.0
+	_fit()
 	stick.skin_id = skin_id
 	stick.visible = not hide_player and not world.won
 	stick.modulate.a = 0.55 if demo else 1.0
@@ -69,7 +95,7 @@ func _update_stick(delta: float) -> void:
 	if world.dead:
 		return
 	if stick.dead:
-		stick.revive()
+		stick.revive(true)
 	stick.look_dir = world.facing
 	var foot := world.pos + Vector2(World.PW / 2.0, World.PH)
 	stick.position = origin + _sh + foot * scale_f
@@ -93,7 +119,7 @@ func on_event(kind: String, at: Vector2) -> void:
 			for i in 10:
 				var a := randf() * TAU
 				var sp := randf_range(250.0, 700.0)
-				_parts.append({"p": at, "v": Vector2(cos(a), sin(a) - 0.6) * sp, "life": randf_range(0.4, 0.8), "col": Color.WHITE if i % 2 else Color(StickmanVisuals.INK), "s": randf_range(4.0, 8.0)})
+				_parts.append({"p": at, "v": Vector2(cos(a), sin(a) - 0.6) * sp, "life": randf_range(0.4, 0.8), "col": Color.WHITE if i % 2 else Color(StickmanPuppet.INK), "s": randf_range(4.0, 8.0)})
 			if world and world.death_cause == "spikes":
 				for f in world.fake_doors:
 					if World.door_rect_at(f).grow(10).has_point(at):
@@ -123,10 +149,9 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(sz.x, 0), sz, Vector2(0, sz.y)]), PackedColorArray([bg2, bg2, bg, bg]))
 	if world == null:
 		return
+	_fit()
 	var W := World.COLS * World.T
 	var H := World.ROWS * World.T
-	scale_f = minf(sz.x / W, sz.y / H)
-	origin = (sz - Vector2(W, H) * scale_f) / 2.0
 	var sh := Vector2.ZERO
 	if _shake > 0.0:
 		sh = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 14.0 * _shake * _shake
@@ -152,6 +177,8 @@ func _draw() -> void:
 		var s: float = p["s"]
 		draw_rect(Rect2((p["p"] as Vector2) - Vector2(s, s) / 2.0, Vector2(s, s)), c)
 	var font := get_theme_default_font()
+	if _bubble_t > 0.0 and _bubble != "" and world:
+		_draw_bubble(font, world.pos + Vector2(World.PW / 2.0, -48.0))
 	for f in _floaters:
 		var a := clampf(float(f["life"]), 0.0, 1.0)
 		var txt: String = f["text"]
@@ -159,6 +186,25 @@ func _draw() -> void:
 		draw_string_outline(font, (f["p"] as Vector2) - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 10, Color(0, 0, 0, a))
 		draw_string(font, (f["p"] as Vector2) - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, a))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_bubble(font: Font, tip: Vector2) -> void:
+	var fs := 40
+	var tw := font.get_string_size(_bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var a := clampf(_bubble_t * 4.0, 0.0, 1.0)
+	var r := Rect2(tip + Vector2(-tw / 2.0 - 22, -84), Vector2(tw + 44, 68))
+	r.position.x = clampf(r.position.x, view_cells.position.x * World.T + 6, view_cells.end.x * World.T - r.size.x - 6)
+	var ink := Color(StickmanPuppet.INK, a)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, a)
+	sb.border_color = ink
+	sb.set_border_width_all(5)
+	sb.set_corner_radius_all(26)
+	sb.anti_aliasing = true
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(-12, -22), tip + Vector2(12, -22), tip + Vector2(0, 2)]), ink)
+	draw_style_box(sb, r)
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(-7, -21), tip + Vector2(7, -21), tip + Vector2(0, -6)]), Color(1, 1, 1, a))
+	draw_string(font, Vector2(r.position.x + 22, r.position.y + 48), _bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 
 func _cell_drawn(x: int, y: int) -> bool:
@@ -219,9 +265,9 @@ func _draw_groups(block: Color, top_hi: Color) -> void:
 				var pts := PackedVector2Array()
 				for i in 7:
 					pts.append(base + Vector2(14.0 + (32.0 if i % 2 else 0.0), -2.0 - i * 3.0))
-				draw_polyline(pts, Color(StickmanVisuals.INK), 9.0, true)
+				draw_polyline(pts, Color(StickmanPuppet.INK), 9.0, true)
 				draw_polyline(pts, col, 5.0, true)
-				draw_rect(Rect2(base + Vector2(6, -30), Vector2(T - 12, 9)), Color(StickmanVisuals.INK))
+				draw_rect(Rect2(base + Vector2(6, -30), Vector2(T - 12, 9)), Color(StickmanPuppet.INK))
 				draw_rect(Rect2(base + Vector2(9, -28), Vector2(T - 18, 5)), col)
 				var a := Vector2(c.x + 0.5, c.y - 1.1) * T + off
 				draw_colored_polygon(PackedVector2Array([a + Vector2(0, -26 - sin(_t * 6.0) * 5.0), a + Vector2(-14, -6), a + Vector2(14, -6)]), Color(1, 1, 1, 0.75))

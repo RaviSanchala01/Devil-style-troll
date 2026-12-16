@@ -7,6 +7,7 @@ extends Node
 var main: Node
 var errors: Array[String] = []
 var shots_dir := ""
+var _ui_done := false
 
 
 func _ready() -> void:
@@ -60,7 +61,9 @@ func _run() -> void:
 	_test_economy()
 	_test_studio()
 	_test_resolver()
+	_test_music()
 	await _test_ui()
+	check(_ui_done, "UI test ran to the end (no script errors)")
 	print("== %s (%d failures) ==" % ["PASS" if errors.is_empty() else "FAIL", errors.size()])
 	for e in errors:
 		print("   - ", e)
@@ -322,6 +325,42 @@ func _test_resolver() -> void:
 	check(int(v["ads.interstitial.startLevel"]) == 4, "kill switch restores defaults")
 
 
+func _test_music() -> void:
+	print("-- music")
+	var t0 := Time.get_ticks_msec()
+	var data := MusicManager.render()
+	var ms := Time.get_ticks_msec() - t0
+	var secs := float(data.size()) / 2.0 / MusicManager.RATE
+	check(absf(secs - 16.0) < 0.01, "music loop is exactly 8 bars at 120 BPM (%.2f s)" % secs)
+	var loud := 0
+	for i in range(0, data.size(), 2000):
+		if absi(data.decode_s16(i)) > 2000:
+			loud += 1
+	check(loud > 20, "music has sound in it")
+	var st := MusicManager.make_stream(data)
+	check(st.loop_mode == AudioStreamWAV.LOOP_FORWARD and st.loop_end == data.size() / 2, "music stream loops seamlessly")
+	check(AudioServer.get_bus_index("Music") >= 0, "Music audio bus exists")
+	check(ms < 20000, "music renders in the background quickly (%d ms)" % ms)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--musicwav="):
+			st.save_to_wav(a.substr(11))   # listen to the loop outside the game
+
+
+func _touch(pad: Control, idx: int, p: Vector2, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = idx
+	e.position = p
+	e.pressed = pressed
+	pad._input(e)
+
+
+func _drag(pad: Control, idx: int, p: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = idx
+	e.position = p
+	pad._input(e)
+
+
 # --- Real UI ------------------------------------------------------------------
 func _find_button(root: Node, text_part: String) -> Button:
 	if root is Button and (root as Button).text.findn(text_part) >= 0 and not (root as Button).disabled and (root as Button).is_visible_in_tree():
@@ -362,6 +401,12 @@ func _test_ui() -> void:
 	await frames(6)
 	await shot("01_home")
 	check(main.current_name == "home", "home screen opens")
+	var dio: Node = main.current.find_child("Diorama", true, false)
+	check(dio != null and main.current.find_child("ComicTitle", true, false) != null, "living home: comic logo + diorama")
+	await get_tree().create_timer(4.0).timeout
+	check(dio._round >= 2, "diorama loops (round %d)" % dio._round)
+
+	await shot("00_home_living")
 	var play := main.current.find_child("PlayButton", true, false) as Button
 	check(play != null, "PLAY button on home")
 	play.pressed.emit()
@@ -378,6 +423,22 @@ func _test_ui() -> void:
 	gs._process(1.0)
 	gs._process(0.016)
 	check(not gs.world.dead, "respawns after a short pause")
+	# touch controls: slide the rocker without lifting, then jump
+	var pad: Control = gs.pad
+	var rr: Rect2 = pad.rocker_rect()
+	_touch(pad, 0, rr.position + Vector2(rr.size.x * 0.2, rr.size.y / 2), true)
+	check(pad.dir() == -1, "rocker: thumb on the left half = left")
+	_drag(pad, 0, rr.position + Vector2(rr.size.x * 0.8, rr.size.y / 2))
+	check(pad.dir() == 1, "rocker: slide to the right half = right, without lifting")
+	_drag(pad, 0, rr.position + Vector2(rr.size.x * 1.4, rr.size.y / 2))
+	check(pad.dir() == 1, "rocker keeps tracking when the thumb slides past it")
+	_touch(pad, 0, Vector2.ZERO, false)
+	check(pad.dir() == 0, "lifting the thumb stops")
+	var jr: Rect2 = pad.jump_rect()
+	_touch(pad, 1, jr.position - Vector2(10, 10), true)
+	check(pad.jump_held(), "jump pill has an extended hit margin")
+	_touch(pad, 1, Vector2.ZERO, false)
+	await shot("02b_controls")
 	# hint
 	var h0 := GameManager.hints
 	gs._on_hint()
@@ -503,3 +564,4 @@ func _test_ui() -> void:
 	await frames(3)
 	await shot("14_settings")
 	main.close_all_modals()
+	_ui_done = true

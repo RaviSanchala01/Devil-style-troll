@@ -37,6 +37,8 @@ var best_deaths: Dictionary = {}         # fewest deaths a level was ever cleare
 var unlocked: int = 1
 var total_deaths: int = 0
 var sound_on: bool = true
+var music_on: bool = true
+var haptics_on: bool = true
 var no_ads: bool = false
 var is_payer: bool = false
 var starter_bought: bool = false
@@ -339,7 +341,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "coins": coins, "hints": hints, "skips": skips, "skin": skin,
 		"owned_skins": owned_skins, "level_stars": level_stars, "level_deaths": level_deaths,
 		"best_deaths": best_deaths, "unlocked": unlocked, "total_deaths": total_deaths,
-		"sound_on": sound_on, "no_ads": no_ads, "is_payer": is_payer, "starter_bought": starter_bought,
+		"sound_on": sound_on, "music_on": music_on, "haptics_on": haptics_on, "no_ads": no_ads, "is_payer": is_payer, "starter_bought": starter_bought,
 		"rated": rated, "first_play_unix": first_play_unix, "levels_played": levels_played,
 		"sessions": sessions, "tutorial_done": tutorial_done, "daily": daily, "login": login, "stats": stats,
 	}
@@ -385,6 +387,8 @@ func load_game() -> void:
 	unlocked = int(d.get("unlocked", 1))
 	total_deaths = int(d.get("total_deaths", 0))
 	sound_on = bool(d.get("sound_on", true))
+	music_on = bool(d.get("music_on", true))
+	haptics_on = bool(d.get("haptics_on", true))
 	no_ads = bool(d.get("no_ads", false))
 	is_payer = bool(d.get("is_payer", false))
 	starter_bought = bool(d.get("starter_bought", false))
