@@ -1,0 +1,54 @@
+# Crash check: the RELEASE build (same bundle as Play, real ad IDs + Unity) on an Android
+# emulator, hammered with random taps ("monkey") for several minutes. Prints any crash
+# (Java FATAL EXCEPTION or native SIGSEGV/abort) on the run's summary page.
+# Emulators always get Google test ads, so this never risks the AdMob account.
+# Free-plan rules (claude/github-free-plan-ci.md): no artifacts; results go to the summary.
+name: Crash check
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long to hammer the game (minutes)"
+        default: "6"
+
+permissions:
+  contents: read
+
+jobs:
+  crash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Universal APK from the latest Play bundle (test-key signed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download play-bundle -p "*.aab" -O game.aab
+          curl -sSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar bundletool.jar build-apks --bundle=game.aab --output=game.apks --mode=universal \
+            --ks=android/debug.keystore --ks-key-alias=androiddebugkey --ks-pass=pass:android --key-pass=pass:android
+          unzip -o game.apks universal.apk && ls -la universal.apk
+
+      - name: Run on emulator + random taps
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/crash_check.sh ${{ inputs.minutes }}
