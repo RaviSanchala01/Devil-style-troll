@@ -328,13 +328,13 @@ func _draw_doors(block: Color) -> void:
 	var accent := Color(pal["accent"])
 	var T := World.T
 	for f in world.fake_doors:
-		PlayerArt.paint_door(self, Rect2(f + Vector2(8, -T * 0.6), Vector2(T - 16, T * 1.6)), block, accent, 0.0, f == _bite_door)
+		PlayerArt.paint_door(self, Rect2(f + Vector2(4, -T * 0.7), Vector2(T - 8, T * 1.7)), block, accent, 0.0, f == _bite_door)
 	if not world.door.is_empty():
 		var p: Vector2 = world.door["pos"]
 		var hop := 0.0
 		if world.door_moving():
 			hop = -absf(sin(_t * 30.0)) * 10.0
-		PlayerArt.paint_door(self, Rect2(p + Vector2(8, -T * 0.6 + hop), Vector2(T - 16, T * 1.6)), block, accent, 0.5 + 0.5 * sin(_t * 3.0))
+		PlayerArt.paint_door(self, Rect2(p + Vector2(4, -T * 0.7 + hop), Vector2(T - 8, T * 1.7)), block, accent, 0.5 + 0.5 * sin(_t * 3.0))
 		if world.door_moving():
 			# little running legs
 			var lx := p.x + T / 2.0
