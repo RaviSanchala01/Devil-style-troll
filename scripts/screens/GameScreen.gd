@@ -58,7 +58,12 @@ func _ready() -> void:
 	_build_hud()
 	_start_attempt()
 	_started_at = Time.get_ticks_msec() / 1000.0
-	Studio.log_event("level_start", {"level": key, "deaths_so_far": GameManager.deaths_on(key)})
+	Studio.log_event("level_start", {"level": key, "deaths_so_far": GameManager.deaths_on(key), "hard": lv.get("hard", false), "generated": lv.get("generated", false)})
+	if key != "daily":
+		RoomGen.prefetch(int(key) + 1)   # build the next room in the background
+	if lv.get("hard", false):
+		_show_tip("HARD ROOM: three floors. Springs take you up, pits drop you down.")
+		_tip_shown = false
 	if key == "1" and not GameManager.tutorial_done:
 		_tutorial = UITheme.label("◀ ▶  move      ▲  jump      Reach the door!", 46, Color.WHITE, Color("#2B1B33"), HORIZONTAL_ALIGNMENT_CENTER)
 		_tutorial.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -78,7 +83,7 @@ func _build_hud() -> void:
 	var pause := UITheme.icon_button("pause", Color(0.1, 0.07, 0.13, 0.75), Color(0, 0, 0, 0.5), 92)
 	pause.pressed.connect(show_pause)
 	top.add_child(pause)
-	var title := "%s  %s" % [("DAILY" if key == "daily" else "ROOM " + key), str(lv["name"]).to_upper()]
+	var title := "%s  %s" % [("DAILY" if key == "daily" else ("⚠ HARD ROOM " if lv.get("hard", false) else "ROOM ") + key), str(lv["name"]).to_upper()]
 	var tl := UITheme.label(title, 34, Color.WHITE, Color("#2B1B33"))
 	top.add_child(tl)
 	_deaths_pill = UITheme.pill("0", Color(0.1, 0.07, 0.13, 0.8), Color(0, 0, 0, 0.6), "skull", 32)
@@ -385,7 +390,7 @@ func _on_win() -> void:
 
 func _show_result(res: Dictionary) -> void:
 	var stars := int(res["stars"])
-	var title := "SKIPPED" if res["skipped"] else ("DAILY DONE!" if key == "daily" else "ROOM CLEARED!")
+	var title := "SKIPPED" if res["skipped"] else ("DAILY DONE!" if key == "daily" else ("HARD ROOM CLEARED!" if res.get("hard", false) else "ROOM CLEARED!"))
 	var vb: VBoxContainer = main.open_modal(title, UITheme.GREEN_DARK, false, 900)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -411,7 +416,7 @@ func _show_result(res: Dictionary) -> void:
 		line += "\nStreak bonus +%d!" % int(res["streak_bonus"])
 	vb.add_child(UITheme.rich(line, 34, UITheme.INK, true))
 	var next_text := "Next room"
-	if key == "daily" or (int(key) >= Levels.count()):
+	if key == "daily":
 		next_text = "Continue"
 	var go_next := func() -> void:
 		main.close_modal()
@@ -448,11 +453,8 @@ func _after_level(stars: int, go: String = "next") -> void:
 			main.show_screen("levels")
 		elif key == "daily":
 			main.show_screen("home")
-		elif int(key) < Levels.count():
-			main.play_level(str(int(key) + 1))
 		else:
-			main.show_screen("home")
-			main.toast("You beat every room! New rooms are on the way.")
+			main.play_level(str(int(key) + 1))
 	if Studio.should_ask_review(stars):
 		main.show_review_prompt(leave)
 	else:

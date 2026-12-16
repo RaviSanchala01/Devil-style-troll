@@ -28,11 +28,11 @@ Search `PLUGIN:` in `autoload/Studio.gd`: Play Billing, in-app review, Firebase 
     "economy.startCoins", "economy.coinsPerWin", "economy.coinsPerStar", "economy.videoCoins",
     "shop.removeAdsProductId", "shop.notEnoughCoinsOpensShop", "shop.starterPack.enabled",
     "features.dailyChallenge", "features.loginCalendar", "daily.reward", "streak.rewards", "login.rewards",
-    "rewards.doubleWithVideo", "rating.*", "difficulty.skipAfterLosses", "puzzle.hintFree", "puzzle.hintPrice",
+    "rewards.doubleWithVideo", "rating.*", "difficulty.skipAfterLosses", "difficulty.hardEvery", "puzzle.hintFree", "puzzle.hintPrice",
     "trickdoor.*"],
   defaults: { "rating.firstLevel": 3, "rating.every": 6, "ads.interstitial.startLevel": 4, "ads.graceLevels": 3,
     "ads.banner.startLevel": 3, "ads.appOpen.startLevel": 5, "economy.startCoins": 100, "economy.coinsPerWin": 30,
-    "economy.coinsPerStar": 10, "economy.videoCoins": 100, "daily.reward": 150, "difficulty.skipAfterLosses": 8,
+    "economy.coinsPerStar": 10, "economy.videoCoins": 100, "daily.reward": 150, "difficulty.skipAfterLosses": 8, "difficulty.hardEvery": 7,
     "puzzle.hintFree": 3, "puzzle.hintPrice": 120, "login.rewards": [40, 60, 80, 100, 130, 160, 250] },
   extras: [{ id: "trickdoor", title: "Trick Door rooms", description: "Stars, deaths, skip/hint prices, breather ads",
     params: [
@@ -44,9 +44,12 @@ Search `PLUGIN:` in `autoload/Studio.gd`: Play Billing, in-app review, Firebase 
       p("trickdoor.adEveryDeaths", "Breather full-screen ad every N deaths (0 = off)", "int", 15, "P1", ["ads"], { min: 0, max: 100, abTestable: true, help: "Shown only in the respawn pause; 60 s gap and daily caps still apply" }),
       p("trickdoor.respawnDelay", "Respawn pause (s)", "number", 0.6, "P2", ["retention"], { min: 0.2, max: 2, step: 0.1 }),
       p("trickdoor.dailyMinLevel", "Daily Mirror opens after room", "int", 3, "P1", ["retention"], { min: 1, max: 30 }),
+      p("trickdoor.hardStart", "First hard (multi-story) room", "int", 15, "P1", ["retention"], { min: 5, max: 100 }),
+      p("trickdoor.hardCoinsMultiplier", "Coins multiplier for a hard room", "int", 3, "P1", ["retention", "purchases"], { min: 1, max: 10 }),
       p("trickdoor.mercyAfterDeaths", "Drop 'first tries only' gotchas after N deaths", "int", 20, "P2", ["retention"], { min: 5, max: 100 }),
     ] }],
 }
 ```
+Hard rooms: room `trickdoor.hardStart`, then every `difficulty.hardEvery` rooms (default 15, 22, 29, 36 ...).
 Check `difficulty.skipAfterLosses`, `puzzle.hintFree`, `puzzle.hintPrice`, `economy.startCoins` and the `announce.*` names against the blueprint; if a shared key doesn't exist yet, add it there first.
 Built-in defaults live in `LiveOps.DEFAULTS` and must match.

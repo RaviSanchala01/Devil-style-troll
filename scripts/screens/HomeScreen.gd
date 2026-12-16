@@ -29,7 +29,7 @@ func _ready() -> void:
 	var deaths := UITheme.pill("%s deaths so far" % UITheme.format_int(GameManager.total_deaths), Color(0.1, 0.07, 0.13, 0.85), Color(0, 0, 0, 0.6), "skull", 34)
 	deaths.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	left.add_child(deaths)
-	left.add_child(UITheme.label("★ %d / %d" % [GameManager.total_stars(), Levels.count() * 3], 34, UITheme.GOLD, Color("#2B1B33"), HORIZONTAL_ALIGNMENT_CENTER))
+	left.add_child(UITheme.label("★ %d   ·   room %d" % [GameManager.total_stars(), GameManager.unlocked], 34, UITheme.GOLD, Color("#2B1B33"), HORIZONTAL_ALIGNMENT_CENTER))
 
 	# right: actions
 	var scroll := ScrollContainer.new()
@@ -67,17 +67,17 @@ func refresh() -> void:
 
 func _play_card() -> Control:
 	var n := GameManager.next_level()
-	var done_all := GameManager.all_cleared()
-	var lv := Levels.get_level(n)
+	var done_all := false
+	var hard := Levels.is_hard(n)
 	var w := Levels.world_of(n)
+	RoomGen.prefetch(n)   # build it in the background while the player looks at the menu
 	var card := UITheme.card(UITheme.CREAM, Color(w["accent"]).darkened(0.2), 24)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	card.add_child(v)
-	v.add_child(UITheme.label(str(w["name"]).to_upper() if not done_all else "ALL ROOMS CLEARED", 30, Color(w["accent"]).lightened(0.2), Color(0, 0, 0, 0), HORIZONTAL_ALIGNMENT_CENTER))
-	var title := "ROOM %d · %s" % [n, str(lv["name"]).to_upper()]
-	if done_all:
-		title = "Replay any room for 3 stars"
+	var section := "⚠ HARD ROOM · 3 FLOORS · x%d COINS" % LiveOps.get_int("trickdoor.hardCoinsMultiplier", 3) if hard else Levels.world_name(n).to_upper()
+	v.add_child(UITheme.label(section, 30, UITheme.RED if hard else Color(w["accent"]).lightened(0.2), Color(0, 0, 0, 0), HORIZONTAL_ALIGNMENT_CENTER))
+	var title := "ROOM %d · %s" % [n, Levels.title(n).to_upper()]
 	v.add_child(UITheme.label(title, 46, Color.WHITE, Color("#2B1B33"), HORIZONTAL_ALIGNMENT_CENTER))
 	var d := GameManager.deaths_on(str(n))
 	if d > 0 and not done_all:

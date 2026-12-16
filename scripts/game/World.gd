@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## Group kinds ("g"):  block · hidden (appears later) · fake (looks solid, isn't) · ghost (solid,
 ##   invisible) · spike:dir (visible) · hspike:dir (hidden until "pop") · spring:<speed px/s>
-##   · fakespike:dir (looks deadly, harmless)
+##   · fakespike:dir (looks deadly, harmless) · vspring:<speed> (a spring that looks like one)
 ## Traps ("t"): {"if": [x0,y0,x1,y1]} zone (player centre, tiles, inclusive) or {"touch": "a"}
 ##   or {"stand": "a"} (standing on it)
 ##   or {"start": true}; optional "air" (only while jumping), "deaths" (only from the Nth try),
@@ -158,7 +158,7 @@ func _new_group(id: String, def: String) -> Dictionary:
 			g["visible"] = false
 			g["rise"] = 0.0
 			g["dir"] = parts[1] if parts.size() > 1 else "up"
-		"spring":
+		"spring", "vspring":
 			g["bounce"] = float(parts[1]) if parts.size() > 1 else 1500.0
 	return g
 
@@ -208,6 +208,7 @@ func step(dir: int, jump: bool) -> void:
 	_move_x(vel.x * DT)
 	var was_ground := on_ground
 	_move_y(vel.y * DT)
+	_check_spring()
 	if on_ground and not was_ground:
 		events.append(["land", center()])
 	pos.x = clampf(pos.x, 0.0, COLS * T - PW)
@@ -438,6 +439,26 @@ func _move_x(dx: float) -> void:
 			pr = player_rect()
 
 
+## Standing on (even partly) a spring launches you.
+func _check_spring() -> void:
+	if not on_ground:
+		return
+	var feet := Rect2(pos.x + 2.0, pos.y + PH, PW - 4.0, 2.0)
+	for id in groups:
+		var g: Dictionary = groups[id]
+		if not g["solid"] or float(g["bounce"]) <= 0.0:
+			continue
+		for r in group_rects(g):
+			if feet.intersects(r):
+				vel.y = -float(g["bounce"])
+				on_ground = false
+				ground_group = ""
+				jumping = false
+				g["revealed"] = 9999.0
+				events.append(["spring", center()])
+				return
+
+
 func _move_y(dy: float) -> void:
 	on_ground = false
 	ground_group = ""
@@ -458,11 +479,7 @@ func _move_y(dy: float) -> void:
 					var g: Dictionary = groups[ground_group]
 					if g["kind"] == "ghost":
 						g["revealed"] = 0.6
-					if float(g["bounce"]) > 0.0:
-						vel.y = -float(g["bounce"])
-						on_ground = false
-						jumping = false
-						events.append(["spring", center()])
+
 			else:
 				pos.y = r.end.y
 				vel.y = maxf(vel.y, 0.0)

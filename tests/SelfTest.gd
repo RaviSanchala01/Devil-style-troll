@@ -56,6 +56,7 @@ func _run() -> void:
 	_fresh()
 	_test_physics()
 	_test_levels()
+	_test_endless()
 	_test_economy()
 	_test_studio()
 	_test_resolver()
@@ -179,6 +180,41 @@ func _test_levels() -> void:
 	var w1 := World.new()
 	w1.setup(lv6, 1)
 	check(not w0._trap_active(w0.traps[1]) and w1._trap_active(w1.traps[1]), "room 6 adds a new trap after the first death")
+
+
+func _test_endless() -> void:
+	print("-- endless")
+	check(Levels.is_hard(15) and Levels.is_hard(22) and Levels.is_hard(29) and Levels.is_hard(36) and not Levels.is_hard(16), "hard rooms at 15, then every 7th")
+	check(Levels.handmade_index(14) == 14 and Levels.handmade_index(16) == 15 and Levels.handmade_index(33) == 30, "hand-made rooms fill the slots between hard rooms")
+	check(Levels.is_generated(34) and Levels.is_generated(15), "after the hand-made rooms (and for every hard room) rooms are generated")
+	var t0 := Time.get_ticks_msec()
+	var bad := []
+	var maps := {}
+	for n in range(15, 60):
+		if not Levels.is_generated(n):
+			continue
+		var lv := RoomGen.make(n, Levels.is_hard(n))
+		if int(lv["attempt"]) < 0 or not Bot.play(lv, lv["solve"], 99, 70.0)["won"]:
+			bad.append(n)
+		maps[n] = lv["map"]
+	var ms := Time.get_ticks_msec() - t0
+	check(bad.is_empty(), "every generated room 15-59 is proven beatable %s" % str(bad))
+	check(ms < 30000, "generation is fast enough (%d ms for %d rooms)" % [ms, maps.size()])
+	var tower := RoomGen.make(36, true)
+	var floors := 0
+	for r in [5, 10, 15]:
+		if str(tower["map"][r]).count("#") > 20:
+			floors += 1
+	check(tower["hard"] and floors == 3, "hard room 36 is a 3-floor tower")
+	check(Levels.find_char(tower, "D").y < 6, "tower door is on the top floor")
+	check(RoomGen.make(37, false)["map"] == maps[37], "same room number = same room for everybody")
+	var naive_ok := true
+	for n in [34, 35, 37, 40, 43]:
+		var lv := RoomGen.make(n, Levels.is_hard(n))
+		var d := Levels.find_char(lv, "D")
+		if Bot.play(lv, [["go", d.x + 0.5]], 0, 25.0)["won"]:
+			naive_ok = false
+	check(naive_ok, "generated rooms troll a first-timer")
 
 
 # --- Economy --------------------------------------------------------------------
@@ -445,6 +481,24 @@ func _test_ui() -> void:
 	await _press("Continue")
 	await frames(6)
 	check(main.current_name == "home", "daily returns home")
+	# endless: hard tower room through the UI
+	GameManager.unlocked = 36
+	main.show_screen("levels")
+	await frames(8)
+	await shot("15_rooms_endless")
+	main.play_level("36")
+	await frames(6)
+	gs = main.current
+	check(gs.lv.get("hard", false), "room 36 opens as a hard room")
+	await shot("16_tower")
+	var c36 := GameManager.coins
+	won = await _play_through(gs)
+	check(won, "hard tower played to the door through the UI")
+	gs._process(0.016)
+	await get_tree().create_timer(1.0).timeout
+	check(GameManager.coins - c36 >= 150 and GameManager.unlocked == 37, "hard room pays triple and unlocks room 37")
+	await shot("17_tower_done")
+	main.close_all_modals()
 	main.show_settings()
 	await frames(3)
 	await shot("14_settings")

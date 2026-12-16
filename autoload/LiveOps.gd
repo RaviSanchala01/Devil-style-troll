@@ -90,6 +90,10 @@ const DEFAULTS := {
 	"trickdoor.respawnDelay": 0.6,
 	"trickdoor.dailyMinLevel": 3,
 	"trickdoor.mercyAfterDeaths": 20,
+	# Endless: hard multi-story tower at room 15, then every difficulty.hardEvery rooms
+	"difficulty.hardEvery": 7,
+	"trickdoor.hardStart": 15,
+	"trickdoor.hardCoinsMultiplier": 3,
 }
 
 var payload: Dictionary = {}

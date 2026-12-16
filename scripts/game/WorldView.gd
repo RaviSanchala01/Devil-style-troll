@@ -180,7 +180,7 @@ func _draw_tiles(block: Color, top_hi: Color) -> void:
 func _group_at(x: int, y: int) -> bool:
 	for id in world.groups:
 		var g: Dictionary = world.groups[id]
-		if g["visible"] and g["offset"] == Vector2.ZERO and (g["kind"] in ["block", "fake", "spring"]) and g["cells"].has(Vector2i(x, y)):
+		if g["visible"] and g["offset"] == Vector2.ZERO and (g["kind"] in ["block", "fake", "spring", "vspring"]) and g["cells"].has(Vector2i(x, y)):
 			return true
 	return false
 
@@ -211,8 +211,20 @@ func _draw_groups(block: Color, top_hi: Color) -> void:
 			var above := Vector2i(c.x, c.y - 1)
 			if not cells.has(above) and not (off == Vector2.ZERO and world.is_solid_cell(above.x, above.y)):
 				draw_rect(Rect2(r.position, Vector2(T + 1, 7)), top_hi)
-		if kind == "spring" and float(g["revealed"]) > 0.0:
-			pass
+		if kind == "vspring":
+			# a spring that admits it's a spring: plate + coil sticking out of the floor
+			for c in cells:
+				var base := Vector2(c) * T + off
+				var col := Color(pal["accent"]).lightened(0.15)
+				var pts := PackedVector2Array()
+				for i in 7:
+					pts.append(base + Vector2(14.0 + (32.0 if i % 2 else 0.0), -2.0 - i * 3.0))
+				draw_polyline(pts, Color(StickmanVisuals.INK), 9.0, true)
+				draw_polyline(pts, col, 5.0, true)
+				draw_rect(Rect2(base + Vector2(6, -30), Vector2(T - 12, 9)), Color(StickmanVisuals.INK))
+				draw_rect(Rect2(base + Vector2(9, -28), Vector2(T - 18, 5)), col)
+				var a := Vector2(c.x + 0.5, c.y - 1.1) * T + off
+				draw_colored_polygon(PackedVector2Array([a + Vector2(0, -26 - sin(_t * 6.0) * 5.0), a + Vector2(-14, -6), a + Vector2(14, -6)]), Color(1, 1, 1, 0.75))
 
 
 func _spike_poly(cell_pos: Vector2, dir: String, rise: float) -> Array:
@@ -298,7 +310,7 @@ func _draw_hint() -> void:
 				c = Color(0.3, 1.0, 0.5)
 			"fake", "fakespike":
 				c = Color(1.0, 0.9, 0.2)
-			"spring":
+			"spring", "vspring":
 				c = Color(0.3, 0.8, 1.0)
 		for cell in g["cells"]:
 			var r := Rect2(Vector2(cell) * T + g["offset"], Vector2(T, T)).grow(-3)

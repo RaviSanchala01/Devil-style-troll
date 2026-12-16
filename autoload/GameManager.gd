@@ -65,8 +65,9 @@ func now() -> int:
 
 
 # --- Levels -----------------------------------------------------------------
+## The game is endless: there's always a next room.
 func level_count() -> int:
-	return Levels.count()
+	return 1 << 30
 
 
 func stars_for(n: int) -> int:
@@ -85,11 +86,11 @@ func is_cleared(n: int) -> bool:
 
 
 func next_level() -> int:
-	return mini(unlocked, level_count())
+	return unlocked
 
 
 func all_cleared() -> bool:
-	return unlocked > level_count()
+	return false
 
 
 func deaths_on(key: String) -> int:
@@ -104,11 +105,12 @@ func record_death(key: String) -> int:
 	return d
 
 
-## Stars by deaths on this attempt (Live Ops can loosen it).
-func stars_for_deaths(d: int) -> int:
-	if d <= LiveOps.get_int("trickdoor.star3Deaths", 3):
+## Stars by deaths on this attempt (Live Ops can loosen it). Hard rooms allow twice as many.
+func stars_for_deaths(d: int, hard: bool = false) -> int:
+	var m := 2 if hard else 1
+	if d <= LiveOps.get_int("trickdoor.star3Deaths", 3) * m:
 		return 3
-	if d <= LiveOps.get_int("trickdoor.star2Deaths", 8):
+	if d <= LiveOps.get_int("trickdoor.star2Deaths", 8) * m:
 		return 2
 	return 1
 
@@ -116,8 +118,9 @@ func stars_for_deaths(d: int) -> int:
 ## Applies a cleared level. key = "7" or "daily". Returns reward info for the result screen.
 func finish_level(key: String, skipped: bool = false) -> Dictionary:
 	var d := deaths_on(key)
-	var stars := 1 if skipped else stars_for_deaths(d)
-	var res := {"deaths": d, "stars": stars, "coins": 0, "first": false, "streak_bonus": 0, "skipped": skipped}
+	var hard := key != "daily" and Levels.is_hard(int(key))
+	var stars := 1 if skipped else stars_for_deaths(d, hard)
+	var res := {"deaths": d, "stars": stars, "coins": 0, "first": false, "streak_bonus": 0, "skipped": skipped, "hard": hard}
 	levels_played += 1
 	stats["wins"] = int(stats.get("wins", 0)) + 1
 	level_deaths.erase(key)
@@ -137,6 +140,8 @@ func finish_level(key: String, skipped: bool = false) -> Dictionary:
 			res["coins"] = 0
 		elif first:
 			res["coins"] = LiveOps.get_int("economy.coinsPerWin", 30) + stars * LiveOps.get_int("economy.coinsPerStar", 10)
+			if hard:
+				res["coins"] = int(res["coins"]) * LiveOps.get_int("trickdoor.hardCoinsMultiplier", 3)
 		else:
 			res["coins"] = 10 + (5 if stars > stars_for(n) else 0)
 		if stars > stars_for(n) or first:
@@ -159,10 +164,11 @@ func daily_unlocked() -> bool:
 
 func daily_level() -> Dictionary:
 	var dn := _day_number(today())
-	var n := posmod(dn * 7 + 3, level_count()) + 1
-	var lv := World.mirror_level(Levels.get_level(n))
+	var hand := Levels.all()
+	var src: Dictionary = hand[posmod(dn * 7 + 3, hand.size())]
+	var lv := World.mirror_level(src)
 	lv["daily"] = true
-	lv["name"] = "Daily Mirror: " + str(Levels.get_level(n)["name"])
+	lv["name"] = "Daily Mirror: " + str(src["name"])
 	return lv
 
 

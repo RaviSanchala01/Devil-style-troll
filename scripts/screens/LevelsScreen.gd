@@ -1,16 +1,18 @@
 extends Control
-## Rooms: one row of 10 per world, stars earned, locks.
+## Rooms: rows of 10, stars earned, locks. Endless: rows keep appearing as you progress.
+## Hard rooms (multi-story towers) are marked red with a warning sign.
 
 var main: Node
 
 
 func build_header(slot: HBoxContainer) -> void:
 	slot.add_child(UITheme.label("ROOMS", 50, Color.WHITE, Color("#2B1B33")))
-	slot.add_child(UITheme.label("★ %d / %d" % [GameManager.total_stars(), Levels.count() * 3], 36, UITheme.GOLD, Color("#2B1B33")))
+	slot.add_child(UITheme.label("★ %d" % GameManager.total_stars(), 36, UITheme.GOLD, Color("#2B1B33")))
 
 
 func _ready() -> void:
 	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
@@ -18,39 +20,52 @@ func _ready() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 14)
 	scroll.add_child(col)
-	for wi in Levels.WORLDS.size():
-		var w: Dictionary = Levels.WORLDS[wi]
+	# show every row up to the one after the player's current room
+	var rows := maxi(3, (GameManager.unlocked - 1) / Levels.PER_WORLD + 2)
+	var focus: Control = null
+	for wi in rows:
+		var first := wi * Levels.PER_WORLD + 1
+		var w := Levels.world_of(first)
 		var card := UITheme.card(UITheme.CREAM, Color(w["accent"]).darkened(0.2), 16)
 		col.add_child(card)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 8)
 		card.add_child(v)
-		v.add_child(UITheme.label("WORLD %d · %s" % [wi + 1, str(w["name"]).to_upper()], 32, Color(w["accent"]).lightened(0.25)))
+		var label := "WORLD %d · %s" % [wi + 1, Levels.world_name(first).to_upper()] if wi < Levels.WORLDS.size() else Levels.world_name(first).to_upper()
+		v.add_child(UITheme.label(label, 32, Color(w["accent"]).lightened(0.25)))
 		var grid := HBoxContainer.new()
 		grid.add_theme_constant_override("separation", 10)
 		v.add_child(grid)
 		for k in Levels.PER_WORLD:
-			var n := wi * Levels.PER_WORLD + k + 1
-			if n > Levels.count():
-				break
-			grid.add_child(_room_button(n, w))
+			grid.add_child(_room_button(first + k, w))
+		if GameManager.unlocked >= first and GameManager.unlocked < first + Levels.PER_WORLD:
+			focus = card
+	if focus:
+		(func() -> void: scroll.ensure_control_visible(focus)).call_deferred()
 
 
 func _room_button(n: int, w: Dictionary) -> Button:
 	var open := n <= GameManager.unlocked
 	var cleared := GameManager.is_cleared(n)
-	var bg := Color(w["accent"]) if open else UITheme.GREY
+	var hard := Levels.is_hard(n)
+	var bg := (UITheme.RED if hard else Color(w["accent"])) if open else (UITheme.RED_DARK.darkened(0.3) if hard else UITheme.GREY)
 	var b := UITheme.make_button("" if not open else str(n), bg, bg.darkened(0.35), 40, 120)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.name = "Room%d" % n
-	b.tooltip_text = str(Levels.get_level(n)["name"])
+	if hard:
+		var tag := UITheme.label("HARD", 18, Color.WHITE, Color(0, 0, 0, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
+		tag.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		tag.offset_top = 4
+		tag.offset_bottom = 28
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(tag)
 	if not open:
 		var ic := IconRect.new()
 		ic.kind = "lock"
 		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ic.offset_left = 30
 		ic.offset_right = -30
-		ic.offset_top = 22
+		ic.offset_top = 26
 		ic.offset_bottom = -30
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(ic)

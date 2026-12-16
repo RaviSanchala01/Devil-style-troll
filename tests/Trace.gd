@@ -2,7 +2,11 @@ extends SceneTree
 ## godot --headless --path . -s tests/Trace.gd -- 27   (prints the bot's path every 0.1 s)
 
 func _init() -> void:
-	var lv := Levels.get_level(int(OS.get_cmdline_user_args()[0]))
+	var a := OS.get_cmdline_user_args()
+	var lv := Levels.get_level(int(a[0])) if a.size() == 1 else RoomGen._build(int(a[0]), int(a[1]), true)
+	for r in lv["map"]:
+		print(r)
+	print(lv["solve"])
 	var w := World.new()
 	w.setup(lv, 99)
 	var b := Bot.new(lv["solve"])

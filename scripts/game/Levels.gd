@@ -16,17 +16,67 @@ const PER_WORLD := 10
 static var _cache: Array = []
 
 
+## Number of HAND-MADE rooms. The game itself is endless:
+##   - hard rooms (15, then every 7th) are generated multi-story towers,
+##   - the other slots play the hand-made rooms in order,
+##   - after those run out, RoomGen builds single-floor rooms (each proven by the bot).
 static func count() -> int:
 	return all().size()
 
 
+static func is_hard(n: int) -> bool:
+	return RoomGen.is_hard(n)
+
+
+## How many hard (tower) slots there are up to and including room n.
+static func hard_before(n: int) -> int:
+	var start := RoomGen._cfg("trickdoor.hardStart", 15)
+	var every: int = maxi(2, RoomGen._cfg("difficulty.hardEvery", 7))
+	if n < start:
+		return 0
+	return (n - start) / every + 1
+
+
+## Index into the hand-made list for room n, or -1 if room n is generated.
+static func handmade_index(n: int) -> int:
+	if is_hard(n):
+		return -1
+	var i := n - hard_before(n)
+	return i if i >= 1 and i <= count() else -1
+
+
+static func is_generated(n: int) -> bool:
+	return handmade_index(n) < 0
+
+
 static func world_of(n: int) -> Dictionary:
-	return WORLDS[clampi((n - 1) / PER_WORLD, 0, WORLDS.size() - 1)]
+	return WORLDS[((n - 1) / PER_WORLD) % WORLDS.size()]
+
+
+## Section name for the rooms list / home card.
+static func world_name(n: int) -> String:
+	var w := (n - 1) / PER_WORLD
+	if w < WORLDS.size():
+		return str(WORLDS[w]["name"])
+	return "Endless · %d-%d" % [w * PER_WORLD + 1, (w + 1) * PER_WORLD]
+
+
+## Room title without building the room (cheap; used by menus).
+static func title(n: int) -> String:
+	var i := handmade_index(n)
+	if i < 0:
+		return RoomGen.room_name(n, is_hard(n))
+	return str(all()[i - 1]["name"])
 
 
 static func get_level(n: int) -> Dictionary:
-	var a := all()
-	var lv: Dictionary = a[clampi(n - 1, 0, a.size() - 1)]
+	n = maxi(1, n)
+	var i := handmade_index(n)
+	if i < 0:
+		return RoomGen.get_room(n)
+	var lv: Dictionary = all()[i - 1].duplicate(true)
+	lv["n"] = n
+	lv["hard"] = false
 	return lv
 
 
