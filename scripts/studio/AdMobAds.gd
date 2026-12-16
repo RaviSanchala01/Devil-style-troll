@@ -14,12 +14,13 @@ const TEST_UNITS := {
 	"rewarded": "ca-app-pub-3940256099942544/5224354917",
 	"app_open": "ca-app-pub-3940256099942544/9257395921",
 }
-## TODO(Ravi): paste the 4 Trick Door ad unit IDs here (format ca-app-pub-XXXX/YYYY).
+## Trick Door's real AdMob units (app ca-app-pub-9516969566846714~4924495246, created 16 Dec 2026).
+## Release builds only; debug/test builds keep Google's test units. Unity Ads bids through AdMob mediation.
 const REAL_UNITS := {
-	"banner": "",
-	"interstitial": "",
-	"rewarded": "",
-	"app_open": "",
+	"banner": "ca-app-pub-9516969566846714/4523848027",
+	"interstitial": "ca-app-pub-9516969566846714/9231260121",
+	"rewarded": "ca-app-pub-9516969566846714/1706112993",
+	"app_open": "ca-app-pub-9516969566846714/8892348778",
 }
 const RETRY_SECONDS := [10.0, 30.0, 60.0, 120.0]
 
