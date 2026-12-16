@@ -334,6 +334,7 @@ func open_modal(title: String = "", accent: Color = UITheme.BLUE, closable: bool
 	outer.scale = Vector2(0.86, 0.86)
 	var tw := outer.create_tween()
 	tw.tween_property(outer, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	root.set_meta("back_closes", closable)
 	_modal_stack.append(root)
 	_modal = root
 	return vb
@@ -351,6 +352,32 @@ func close_modal() -> void:
 func close_all_modals() -> void:
 	while not _modal_stack.is_empty():
 		close_modal()
+
+
+## Android back (button or edge swipe). The app never quits by itself any more.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if has_modal():
+		var top: Control = _modal_stack.back()
+		if is_instance_valid(top) and top.get_meta("back_closes", false):
+			close_modal()
+		return
+	if current_name == "gameplay" and current and current.has_method("show_pause"):
+		current.show_pause()
+	elif current_name != "home":
+		show_screen("home")
+	else:
+		_confirm_quit()
+
+
+func _confirm_quit() -> void:
+	var vb := open_modal("LEAVE?", UITheme.ORANGE, true, 760)
+	vb.add_child(UITheme.label("The doors will miss you.", 38, UITheme.INK, Color(0, 0, 0, 0), HORIZONTAL_ALIGNMENT_CENTER))
+	modal_buttons(vb, [
+		["Stay", UITheme.GREEN, UITheme.GREEN_DARK, close_modal],
+		["Quit", UITheme.GREY, UITheme.GREY_DARK, func() -> void: get_tree().quit()],
+	])
 
 
 func has_modal() -> bool:

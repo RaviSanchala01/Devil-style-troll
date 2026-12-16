@@ -219,8 +219,19 @@ func _draw_tiles(block: Color, top_hi: Color) -> void:
 				draw_rect(Rect2(x * T - 0.5, y * T - 0.5, T + 1, T + 1), block)
 				if not world.is_solid_cell(x, y - 1) and not _group_at(x, y - 1):
 					draw_rect(Rect2(x * T, y * T, T, 7), top_hi)
-	# ground continues below the room when the screen is taller
-	draw_rect(Rect2(-2000, World.ROWS * World.T, World.COLS * World.T + 4000, 2000), block)
+	# ground continues below the room (and beside it); pits stay open
+	var by := World.ROWS * T
+	draw_rect(Rect2(-2000, by, 2000, 2000), block)
+	draw_rect(Rect2(World.COLS * T, by, 2000, 2000), block)
+	# edge walls/floors continue sideways on wide screens
+	for y in World.ROWS:
+		if world.is_solid_cell(0, y):
+			draw_rect(Rect2(-2000, y * T - 0.5, 2000, T + 1), block)
+		if world.is_solid_cell(World.COLS - 1, y):
+			draw_rect(Rect2(World.COLS * T, y * T - 0.5, 2000, T + 1), block)
+	for x in World.COLS:
+		if world.is_solid_cell(x, World.ROWS - 1) or _group_at(x, World.ROWS - 1):
+			draw_rect(Rect2(x * T - 0.5, by - 0.5, T + 1, 2000), block)
 
 
 func _group_at(x: int, y: int) -> bool:

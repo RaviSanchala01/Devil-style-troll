@@ -94,6 +94,8 @@ const DEFAULTS := {
 	"difficulty.hardEvery": 7,
 	"trickdoor.hardStart": 15,
 	"trickdoor.hardCoinsMultiplier": 3,
+	"trickdoor.controlsSideDp": 34.0,
+	"trickdoor.controlsBottomDp": 30.0,
 }
 
 var payload: Dictionary = {}

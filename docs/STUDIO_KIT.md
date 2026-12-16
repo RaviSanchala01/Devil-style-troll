@@ -43,6 +43,8 @@ Search `PLUGIN:` in `autoload/Studio.gd`: Play Billing, in-app review, Firebase 
       p("trickdoor.solutionAfterDeaths", "Offer 'watch how' video after N deaths", "int", 5, "P1", ["ads", "retention"], { min: 1, max: 30 }),
       p("trickdoor.adEveryDeaths", "Breather full-screen ad every N deaths (0 = off)", "int", 15, "P1", ["ads"], { min: 0, max: 100, abTestable: true, help: "Shown only in the respawn pause; 60 s gap and daily caps still apply" }),
       p("trickdoor.respawnDelay", "Respawn pause (s)", "number", 0.25, "P2", ["retention"], { min: 0.1, max: 2, step: 0.05 }),
+      p("trickdoor.controlsSideDp", "Controls gap from side edge (dp)", "number", 34, "P2", ["retention"], { min: 8, max: 80, step: 2 }),
+      p("trickdoor.controlsBottomDp", "Controls gap from bottom edge (dp)", "number", 30, "P2", ["retention"], { min: 8, max: 80, step: 2 }),
       p("trickdoor.dailyMinLevel", "Daily Mirror opens after room", "int", 3, "P1", ["retention"], { min: 1, max: 30 }),
       p("trickdoor.hardStart", "First hard (multi-story) room", "int", 15, "P1", ["retention"], { min: 5, max: 100 }),
       p("trickdoor.hardCoinsMultiplier", "Coins multiplier for a hard room", "int", 3, "P1", ["retention", "purchases"], { min: 1, max: 10 }),

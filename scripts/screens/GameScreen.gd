@@ -13,6 +13,7 @@ var world: World
 var view: WorldView
 var pad: TouchControls
 var demo_bot: Bot = null
+const GROUND_PAD := 1.2   # extra rows of ground below the room: room for the lifted buttons
 
 var _acc := 0.0
 var _respawn_t := -1.0
@@ -52,6 +53,7 @@ func _ready() -> void:
 	view = WorldView.new()
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.skin_id = GameManager.skin
+	view.view_cells = Rect2(0, 0, World.COLS, World.ROWS + GROUND_PAD)
 	add_child(view)
 	pad = TouchControls.new()
 	add_child(pad)
@@ -204,7 +206,7 @@ func _drain_events() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
 		if is_inside_tree() and main and not main.has_modal() and not _finished:
 			show_pause()
 
@@ -468,6 +470,7 @@ func show_pause() -> void:
 		return
 	pad.release_all()
 	var vb: VBoxContainer = main.open_modal("PAUSED", UITheme.BLUE, false, 760)
+	main._modal.set_meta("back_closes", true)   # back = resume
 	var resume := UITheme.primary_button("Resume", 44, 110)
 	resume.pressed.connect(main.close_modal)
 	vb.add_child(resume)

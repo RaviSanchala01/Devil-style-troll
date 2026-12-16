@@ -7,12 +7,16 @@ extends Control
 ##    lower-right of the screen also counts), so panic taps never miss.
 ##  · Juice: pressed parts shrink to 0.92x in 0.04 s, opacity goes 30% → 85%, the rim flashes.
 ##  · Haptics: a 12 ms buzz on jump (Settings → Vibration).
-##  · A physical keyboard (A/D/←/→/W/↑/Space) hides the buttons; touching the screen shows them.
+##  · On computers a keyboard (A/D/←/→/W/↑/Space) hides the buttons; touching shows them.
+##    Phones never hide them (stray key events from some phones used to make them vanish).
+##  · Lifted off the screen edges (curved screens + Android swipe gestures).
 ## Sizes are in dp (1 dp ≈ viewport height / 540), so they feel the same on every phone.
 
 const ROCKER_DP := Vector2(230, 76)
 const JUMP_DP := Vector2(135, 86)
-const MARGIN_DP := 12.0
+const MARGIN_DP := 12.0        # legacy; real margins come from side_dp()/bottom_dp()
+const SIDE_DP := 34.0          # away from curved screen edges + the back-swipe zone
+const BOTTOM_DP := 30.0        # above the curved bottom edge + the home-swipe bar
 const HIT_DP := 20.0
 const IDLE_ALPHA := 0.30
 const ACTIVE_ALPHA := 0.85
@@ -44,16 +48,24 @@ func dp() -> float:
 	return clampf(size.y / 540.0, 1.4, 2.4)
 
 
+func side_dp() -> float:
+	return LiveOps.get_float("trickdoor.controlsSideDp", SIDE_DP) if is_inside_tree() else SIDE_DP
+
+
+func bottom_dp() -> float:
+	return LiveOps.get_float("trickdoor.controlsBottomDp", BOTTOM_DP) if is_inside_tree() else BOTTOM_DP
+
+
 func rocker_rect() -> Rect2:
 	var d := dp()
 	var s := ROCKER_DP * d
-	return Rect2(Vector2(MARGIN_DP * d, size.y - s.y - MARGIN_DP * 0.8 * d), s)
+	return Rect2(Vector2(side_dp() * d, size.y - s.y - bottom_dp() * d), s)
 
 
 func jump_rect() -> Rect2:
 	var d := dp()
 	var s := JUMP_DP * d
-	return Rect2(Vector2(size.x - s.x - MARGIN_DP * d, size.y - s.y - MARGIN_DP * 0.8 * d), s)
+	return Rect2(Vector2(size.x - s.x - side_dp() * d, size.y - s.y - bottom_dp() * d), s)
 
 
 func dir() -> int:
@@ -89,7 +101,7 @@ func _zone(p: Vector2) -> String:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed:
+	if event is InputEventKey and event.pressed and not OS.has_feature("mobile"):
 		if event.keycode in [KEY_A, KEY_D, KEY_W, KEY_SPACE, KEY_LEFT, KEY_RIGHT, KEY_UP]:
 			keyboard_mode = true
 	if not enabled or not is_visible_in_tree():
