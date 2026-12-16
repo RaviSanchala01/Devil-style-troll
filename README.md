@@ -8,7 +8,7 @@ a death counter you'll want to share. Godot 4.8, GDScript, Android (landscape).
 - **Endless.** 30 hand-made rooms (3 worlds), then rooms built by `scripts/game/RoomGen.gd` from trap
   modules, each one proven by the bot before you see it (beatable, beatable with sloppy timing, trolls a
   first-timer). Same room number = same room for everybody.
-- **Hard rooms:** room 15, then every 7th (22, 29, 36 ...) is a generated 3-floor tower (springs up,
+- **Hard rooms:** some rooms are generated 3-floor towers (springs up,
   pits drop you a floor), 3x coins, stars allow twice the deaths.
 - **Daily Mirror Room**: a hand-made room flipped, same for everybody each day
 - Trap engine is data: rooms are 32×18 ASCII maps + traps (`scripts/game/Levels.gd`, format in `World.gd`)
