@@ -63,15 +63,26 @@ func _on_rendered(data: PackedByteArray) -> void:
 		player.play()
 
 
+## Safety pad after the loop end. Phones mix at 44.1/48 kHz, so the 22 kHz loop is resampled
+## and the mixer reads a few samples AHEAD of the play position. With loop_end on the very
+## last sample it read past the buffer at the wrap and crashed the game (SIGSEGV in the
+## AudioTrack thread, 1.0.0-1.0.4). The pad repeats the loop's first frames, so the wrap
+## sounds identical and the look-ahead always lands inside the buffer.
+const PAD_FRAMES := 256
+
+
 static func make_stream(data: PackedByteArray) -> AudioStreamWAV:
+	var frames := data.size() / 2
+	var padded := data.duplicate()
+	padded.append_array(data.slice(0, mini(PAD_FRAMES * 2, data.size())))
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS
 	s.mix_rate = RATE
 	s.stereo = false
-	s.data = data
+	s.data = padded
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_begin = 0
-	s.loop_end = data.size() / 2
+	s.loop_end = frames
 	return s
 
 

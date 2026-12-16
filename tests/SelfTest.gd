@@ -344,6 +344,7 @@ func _test_music() -> void:
 	check(loud > 20, "music has sound in it")
 	var st := MusicManager.make_stream(data)
 	check(st.loop_mode == AudioStreamWAV.LOOP_FORWARD and st.loop_end == data.size() / 2, "music stream loops seamlessly")
+	check(st.data.size() >= data.size() + 512, "music has a safety pad after the loop end (no read past the buffer)")
 	check(AudioServer.get_bus_index("Music") >= 0, "Music audio bus exists")
 	check(ms < 20000, "music renders in the background quickly (%d ms)" % ms)
 	for a in OS.get_cmdline_user_args():
