@@ -37,7 +37,8 @@ kill $LOGPID 2>/dev/null
 {
   echo "## Trick Door crash check (${MIN} min of random taps)"
   echo
-  CRASHES=$(grep -cE "Fatal signal|FATAL EXCEPTION" logcat.txt)
+  # only OUR crashes (the emulator's own apps crash too)
+  CRASHES=$(( $(grep -cE "Fatal signal.*uzzle\.trickdoor" logcat.txt) + $(grep -A2 "FATAL EXCEPTION" logcat.txt | grep -c "Process: $PKG") ))
   echo "Crash signatures in the log: $CRASHES · closures: $RESTARTS"
   echo
   if [ "$RESTARTS" -eq 0 ] && [ "$CRASHES" -eq 0 ]; then
