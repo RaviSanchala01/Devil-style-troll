@@ -613,6 +613,11 @@ func _store_shots(dir: String) -> void:
 	# hint mode in room 4 (invisible bridge + fake stones revealed)
 	GameManager.skin = "ninja"
 	await _room_shot(4, 0.75, "s6_hint", true)
+	# two more hard towers, at chosen moments of their solution
+	GameManager.skin = "frog"
+	await _room_shot_frac(43, 0.36, "s9_hard_spring")
+	GameManager.skin = "robo"
+	await _room_shot_frac(50, 0.86, "s10_hard_top")
 	GameManager.skin = "blob"
 	main.show_screen("skins")
 	await frames(8)
@@ -631,6 +636,26 @@ func _room_shot(n: int, secs: float, name: String, hint: bool) -> void:
 		gs._reveal()
 	var bot := Bot.new(gs.lv["solve"])
 	for i in int(secs * 120):
+		bot.think(gs.world)
+		gs.sim(1, bot.dir, bot.jump)
+		if i % 6 == 0:
+			await get_tree().process_frame
+	await frames(2)
+	await shot(name)
+
+
+## Like _room_shot, but at a fraction of the bot's full solve time; hides the tip banner.
+func _room_shot_frac(n: int, frac: float, name: String) -> void:
+	var lv := Levels.get_level(n)
+	var total: float = Bot.play(lv, lv["solve"], 99, 70.0)["time"]
+	main.play_level(str(n))
+	await frames(6)
+	var gs: Node = main.current
+	if gs._banner and is_instance_valid(gs._banner):
+		gs._banner.visible = false
+	gs.set_process(false)   # only the bot moves the world while staging the shot
+	var bot := Bot.new(gs.lv["solve"])
+	for i in int(total * frac * 120):
 		bot.think(gs.world)
 		gs.sim(1, bot.dir, bot.jump)
 		if i % 6 == 0:
