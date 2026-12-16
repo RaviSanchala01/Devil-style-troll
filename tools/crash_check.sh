@@ -26,6 +26,8 @@ while [ "$(date +%s)" -lt "$END" ]; do
   if ! adb shell pidof $PKG >/dev/null 2>&1; then
     RESTARTS=$((RESTARTS + 1))
     echo "game process gone at $(date +%T) (restart $RESTARTS)" | tee -a gone.txt
+    echo "--- why (last ActivityManager / ad / crash lines) ---"
+    tail -n 4000 logcat.txt | grep -E "trickdoor|AdActivity|Fatal signal|FATAL EXCEPTION|lowmemorykiller|am_kill|has died|START u0|Force finishing|ANR" | grep -vE "GMA Debug|GoogleMobileAdsNetwork" | tail -25 | cut -c1-240
     launch; sleep 15
   fi
 done
@@ -35,7 +37,10 @@ kill $LOGPID 2>/dev/null
 {
   echo "## Trick Door crash check (${MIN} min of random taps)"
   echo
-  if [ "$RESTARTS" -eq 0 ] && ! grep -qE "FATAL EXCEPTION|Fatal signal|>>> $PKG <<<" logcat.txt; then
+  CRASHES=$(grep -cE "Fatal signal|FATAL EXCEPTION" logcat.txt)
+  echo "Crash signatures in the log: $CRASHES · closures: $RESTARTS"
+  echo
+  if [ "$RESTARTS" -eq 0 ] && [ "$CRASHES" -eq 0 ]; then
     echo "### ✅ No crash. The game stayed open the whole time."
   else
     echo "### ❌ The game closed $RESTARTS time(s)"
