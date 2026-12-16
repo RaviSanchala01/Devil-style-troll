@@ -12,29 +12,35 @@ var hide_player := false
 
 var _parts: Array = []           # {p, v, life, col, s}
 var _shake := 0.0
-var _squash := Vector2.ONE
 var _t := 0.0
 var _bite_door := Vector2(-1, -1)
 var _floaters: Array = []        # {text, p, life}
 
 var scale_f := 1.0
 var origin := Vector2.ZERO
+var stick: StickmanVisuals
+var _sh := Vector2.ZERO
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stick = StickmanVisuals.new()
+	stick.auto_drive = false
+	stick.max_speed = World.RUN
+	add_child(stick)
 
 
 func set_world(w: World, palette: Dictionary) -> void:
 	world = w
 	pal = palette
 	_bite_door = Vector2(-1, -1)
+	if stick:
+		stick.revive()
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	_shake = maxf(0.0, _shake - delta * 2.5)
-	_squash = _squash.lerp(Vector2.ONE, minf(1.0, delta * 12.0))
 	for p in _parts:
 		p["v"] = (p["v"] as Vector2) + Vector2(0, 2600.0 * delta)
 		p["p"] = (p["p"] as Vector2) + (p["v"] as Vector2) * delta
@@ -44,27 +50,50 @@ func _process(delta: float) -> void:
 		f["life"] = float(f["life"]) - delta
 		f["p"] = (f["p"] as Vector2) + Vector2(0, -60.0 * delta)
 	_floaters = _floaters.filter(func(f: Dictionary) -> bool: return float(f["life"]) > 0.0)
+	_update_stick(delta)
 	queue_redraw()
+
+
+## Keeps the stickman glued to the simulated player (feet = bottom-centre of the hitbox).
+func _update_stick(delta: float) -> void:
+	if stick == null or world == null:
+		return
+	var W := World.COLS * World.T
+	var H := World.ROWS * World.T
+	scale_f = minf(size.x / W, size.y / H)
+	origin = (size - Vector2(W, H) * scale_f) / 2.0
+	stick.skin_id = skin_id
+	stick.visible = not hide_player and not world.won
+	stick.modulate.a = 0.55 if demo else 1.0
+	stick.scale = Vector2(scale_f, scale_f)
+	if world.dead:
+		return
+	if stick.dead:
+		stick.revive()
+	stick.look_dir = world.facing
+	var foot := world.pos + Vector2(World.PW / 2.0, World.PH)
+	stick.position = origin + _sh + foot * scale_f
+	stick.drive(world.vel, world.on_ground, delta)
 
 
 # --- Effects ------------------------------------------------------------------
 func on_event(kind: String, at: Vector2) -> void:
 	match kind:
 		"jump":
-			_squash = Vector2(0.8, 1.22)
 			_dust(at + Vector2(0, 23), 5)
 		"land":
-			_squash = Vector2(1.25, 0.78)
 			_dust(at + Vector2(0, 23), 4)
 		"spring":
-			_squash = Vector2(0.7, 1.35)
+			if stick:
+				stick.jumped()
 		"die":
 			_shake = 1.0
-			var body := Color(GameManager.SKINS.get(skin_id, GameManager.SKINS["blob"])["body"])
-			for i in 26:
+			if stick and not stick.dead:
+				stick.die(self)   # O_O, then head/torso/arms/legs fly apart
+			for i in 10:
 				var a := randf() * TAU
-				var sp := randf_range(250.0, 900.0)
-				_parts.append({"p": at, "v": Vector2(cos(a), sin(a) - 0.6) * sp, "life": randf_range(0.5, 1.0), "col": body if i % 3 else Color(pal["block"]), "s": randf_range(5.0, 12.0)})
+				var sp := randf_range(250.0, 700.0)
+				_parts.append({"p": at, "v": Vector2(cos(a), sin(a) - 0.6) * sp, "life": randf_range(0.4, 0.8), "col": Color.WHITE if i % 2 else Color(StickmanVisuals.INK), "s": randf_range(4.0, 8.0)})
 			if world and world.death_cause == "spikes":
 				for f in world.fake_doors:
 					if World.door_rect_at(f).grow(10).has_point(at):
@@ -101,6 +130,7 @@ func _draw() -> void:
 	var sh := Vector2.ZERO
 	if _shake > 0.0:
 		sh = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 14.0 * _shake * _shake
+	_sh = sh
 	draw_set_transform(origin + sh, 0.0, Vector2(scale_f, scale_f))
 	# soft background shapes (parallax-free decoration)
 	for i in 6:
@@ -116,7 +146,6 @@ func _draw() -> void:
 	_draw_doors(block)
 	if hint:
 		_draw_hint()
-	_draw_player()
 	for p in _parts:
 		var c: Color = p["col"]
 		c.a = clampf(float(p["life"]) * 2.0, 0.0, 1.0) * c.a
@@ -243,17 +272,6 @@ func _draw_doors(block: Color) -> void:
 			var ly := p.y + T
 			draw_line(Vector2(lx - 8, ly - 4), Vector2(lx - 8 + sin(_t * 40.0) * 8, ly + 4), block, 5)
 			draw_line(Vector2(lx + 8, ly - 4), Vector2(lx + 8 - sin(_t * 40.0) * 8, ly + 4), block, 5)
-
-
-func _draw_player() -> void:
-	if hide_player or world.dead:
-		return
-	var foot := world.pos + Vector2(World.PW / 2.0, World.PH)
-	var sq := _squash
-	if world.won:
-		sq = Vector2.ONE * 0.0001
-	var a := 0.55 if demo else 1.0
-	PlayerArt.paint_player(self, foot, sq, skin_id, world.facing, _t, a)
 
 
 func _draw_hint() -> void:
