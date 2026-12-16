@@ -13,6 +13,11 @@ var world: World
 var view: WorldView
 var pad: TouchControls
 var demo_bot: Bot = null
+const OFFERS_W := 446.0
+const OFFERS_Y := 130.0
+const TIP_SIDE := 120.0       # tip bar width taken by the bulb icon + padding
+var _offers_left := false     # Watch how / Skip column: right side unless the door is there
+var _banner_low := false      # tip bar: top centre unless the door is there
 const GROUND_PAD := 1.2   # extra rows of ground below the room: room for the lifted buttons
 
 var _acc := 0.0
@@ -101,10 +106,8 @@ func _build_hud() -> void:
 	_skip_btn.visible = key != "daily"
 	top.add_child(_skip_btn)
 	_offers = VBoxContainer.new()
-	_offers.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_offers.offset_left = -470
-	_offers.offset_right = -24
-	_offers.offset_top = 130
+	_offers.custom_minimum_size = Vector2(OFFERS_W, 0)
+	_offers.position = Vector2(-9999, OFFERS_Y)   # placed by _keep_clear() every frame
 	_offers.add_theme_constant_override("separation", 10)
 	add_child(_offers)
 	_demo_label = UITheme.label("WATCHING THE SOLUTION", 44, UITheme.GOLD, Color(0, 0, 0, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
@@ -147,6 +150,7 @@ func _start_attempt() -> void:
 
 # --- Loop ---------------------------------------------------------------------
 func _process(delta: float) -> void:
+	_keep_clear(delta)
 	if _finished or (main and main.has_modal()):
 		return
 	if _respawn_t > 0.0:
@@ -254,11 +258,14 @@ func _show_tip(text: String) -> void:
 	ic.kind = "bulb"
 	ic.custom_minimum_size = Vector2(56, 56)
 	h.add_child(ic)
-	h.add_child(UITheme.label("Tip: " + text, 32, Color.WHITE))
-	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_banner.position = Vector2(-560, 128)
+	var tl := UITheme.label("Tip: " + text, 32, Color.WHITE)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size.x = 1120.0 - TIP_SIDE
+	tl.name = "TipText"
+	h.add_child(tl)
 	_banner.custom_minimum_size = Vector2(1120, 0)
 	add_child(_banner)
+	_banner.position = _banner_pos(_banner_low)
 	UITheme.pop_in(_banner)
 
 
@@ -281,6 +288,100 @@ func _add_offer(icon: String, text: String, bg: Color, edge: Color, cb: Callable
 	b.pressed.connect(cb)
 	_offers.add_child(b)
 	UITheme.pop_in(b)
+
+
+# --- Keep the door and the stickman visible ----------------------------------------
+## Floating UI (Watch how / Skip column, tip bar, tutorial, demo label) must never hide
+## the door or the player: the column swaps sides, the tip bar drops to the bottom
+## middle, and whatever still overlaps fades to see-through.
+func _to_screen(r: Rect2) -> Rect2:
+	var o := view.global_position + view.origin
+	return Rect2(o + r.position * view.scale_f, r.size * view.scale_f)
+
+
+func _keep_rects() -> Array:
+	var out := []
+	if world == null:
+		return out
+	var T := World.T
+	var doors: Array = world.fake_doors.duplicate()
+	if not world.door.is_empty():
+		doors.append(world.door["pos"])
+	for d in doors:
+		out.append(_to_screen(Rect2(d + Vector2(4, -T * 0.7), Vector2(T - 8, T * 1.7))).grow(24))
+	return out
+
+
+func _offers_rect(left: bool) -> Rect2:
+	var h := maxf(_offers.size.y, 84.0)
+	var x := 24.0 if left else size.x - 24.0 - OFFERS_W
+	return Rect2(x, OFFERS_Y, OFFERS_W, h)
+
+
+## Tip bar width: 1120 at the top; at the bottom it fits between the move pill and JUMP.
+func _banner_w(low: bool) -> float:
+	if not low or pad == null:
+		return 1120.0
+	var o := pad.get_global_rect().position
+	var l := o.x + pad.rocker_rect().end.x + 24.0
+	var r := o.x + pad.jump_rect().position.x - 24.0
+	return clampf(r - l, 600.0, 1120.0)
+
+
+func _banner_pos(low: bool) -> Vector2:
+	var w := _banner_w(low)
+	var h := _banner.size.y if _banner and is_instance_valid(_banner) and _banner.size.y > 0 else 80.0
+	if low and pad != null:
+		var o := pad.get_global_rect().position
+		var mid := o.x + (pad.rocker_rect().end.x + pad.jump_rect().position.x) / 2.0
+		return Vector2(mid - w / 2.0, size.y - h - 40.0)
+	return Vector2((size.x - w) / 2.0, 128.0)
+
+
+static func _hits(r: Rect2, rects: Array) -> int:
+	var n := 0
+	for k in rects:
+		if r.intersects(k):
+			n += 1
+	return n
+
+
+func _keep_clear(delta: float) -> void:
+	if world == null or view == null:
+		return
+	var keep := _keep_rects()
+	# column side: switch only when the other side is clearly better (no flicker)
+	if _offers.get_child_count() > 0:
+		var here := _hits(_offers_rect(_offers_left), keep)
+		var there := _hits(_offers_rect(not _offers_left), keep)
+		if there < here:
+			_offers_left = not _offers_left
+		_offers.position = _offers_rect(_offers_left).position
+	if _banner and is_instance_valid(_banner):
+		var avoid := keep.duplicate()
+		if _offers.get_child_count() > 0:
+			avoid.append(_offers_rect(_offers_left).grow(12))
+		var r_here := Rect2(_banner_pos(_banner_low), Vector2(_banner_w(_banner_low), _banner.size.y))
+		var r_there := Rect2(_banner_pos(not _banner_low), Vector2(_banner_w(not _banner_low), _banner.size.y))
+		if _hits(r_there, avoid) < _hits(r_here, avoid):
+			_banner_low = not _banner_low
+		var bw := _banner_w(_banner_low)
+		if absf(_banner.custom_minimum_size.x - bw) > 1.0:
+			_banner.custom_minimum_size.x = bw
+			var tl := _banner.find_child("TipText", true, false) as Label
+			if tl:
+				tl.custom_minimum_size.x = bw - TIP_SIDE
+			_banner.reset_size()
+		_banner.position = _banner_pos(_banner_low)
+	# fade whatever still covers the door or the stickman
+	var cover := keep.duplicate()
+	cover.append(_to_screen(world.player_rect()).grow(30))
+	var k := minf(1.0, delta * 10.0)
+	for c in [_offers, _banner, _tutorial, _demo_label]:
+		if c == null or not is_instance_valid(c) or not c.visible:
+			continue
+		var target := 0.3 if _hits(c.get_global_rect(), cover) > 0 else 1.0
+		c.modulate.a = lerpf(c.modulate.a, target, k)
 
 
 # --- Hint / solution / skip -----------------------------------------------------

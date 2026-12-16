@@ -572,7 +572,28 @@ func _test_ui() -> void:
 	await frames(6)
 	gs = main.current
 	check(gs.lv.get("hard", false), "room 36 opens as a hard room")
+	# Ravi's phone (16 Dec): the top-floor door hid behind "Watch how" / "Skip" + the tip bar
+	gs._show_tip("Three floors, two springs. Take your time.")
+	gs._add_offer("eye", "Watch how (video)", UITheme.RED, UITheme.RED_DARK, func() -> void: pass)
+	gs._add_offer("skip", "Stuck? Skip room", UITheme.PURPLE, UITheme.PURPLE_DARK, func() -> void: pass)
+	for i in 30:
+		await get_tree().process_frame
+	var doors: Array = gs._keep_rects()
+	var blocked := 0
+	for c in [gs._offers, gs._banner]:
+		for d in doors:
+			if c.get_global_rect().intersects(d):
+				blocked += 1
+	check(doors.size() > 0 and blocked == 0, "Watch how / Skip / tip never cover the door (%d doors)" % doors.size())
+	check(not gs._banner.get_global_rect().intersects(gs._offers.get_global_rect()), "the tip bar doesn't sit on the Watch how / Skip buttons")
+	var pr: Rect2 = gs.pad.get_global_rect()
+	var rk: Rect2 = Rect2(pr.position + gs.pad.rocker_rect().position, gs.pad.rocker_rect().size)
+	var jp: Rect2 = Rect2(pr.position + gs.pad.jump_rect().position, gs.pad.jump_rect().size)
+	check(not gs._banner.get_global_rect().intersects(rk) and not gs._banner.get_global_rect().intersects(jp), "the tip bar never covers the move / jump buttons")
 	await shot("16_tower")
+	for b in gs._offers.get_children():
+		b.queue_free()
+	gs._banner.queue_free()
 	var c36 := GameManager.coins
 	won = await _play_through(gs)
 	check(won, "hard tower played to the door through the UI")
