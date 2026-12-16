@@ -53,6 +53,11 @@ func _fresh() -> void:
 
 
 func _run() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--storeshots="):
+			await _store_shots(a.substr(13))
+			get_tree().quit(0)
+			return
 	print("== Trick Door self-test ==")
 	_fresh()
 	_test_physics()
@@ -565,3 +570,70 @@ func _test_ui() -> void:
 	await shot("14_settings")
 	main.close_all_modals()
 	_ui_done = true
+
+
+# --- Play Store screenshots ------------------------------------------------------
+## Clean shots for the store listing (no test banner): godot --path . -- --selftest --storeshots=/dir
+func _store_shots(dir: String) -> void:
+	shots_dir = dir
+	_fresh()
+	GameManager.no_ads = true
+	GameManager.unlocked = 37
+	GameManager.total_deaths = 1287
+	for n in range(1, 37):
+		GameManager.level_stars[str(n)] = 3 if n % 4 else 2
+	GameManager.tutorial_done = true
+	GameManager.add_coins(2350)
+	main.show_screen("home")
+	await get_tree().create_timer(2.6).timeout
+	await shot("s1_home")
+	# room 10: run in, the floor has just dropped, door about to run
+	await _room_shot(10, 1.15, "s2_floor_drop", false)
+	# room 2 stairs, mid-climb
+	await _room_shot(2, 1.25, "s3_stairs", false)
+	# a death: walk naively into room 5 and catch the shatter
+	main.play_level("5")
+	await frames(6)
+	var gs: Node = main.current
+	var nb := Bot.new(gs.lv["naive"])
+	var b := 0
+	while not gs.world.dead and b < 2400:
+		nb.think(gs.world)
+		gs.sim(1, nb.dir, nb.jump)
+		b += 1
+		if b % 6 == 0:
+			await get_tree().process_frame
+	gs._on_death()
+	gs._respawn_t = 99.0   # hold the moment
+	await get_tree().create_timer(0.22).timeout
+	await shot("s4_shatter")
+	# hard tower
+	GameManager.skin = "imp"
+	await _room_shot(36, 6.6, "s5_tower", false)
+	# hint mode in room 4 (invisible bridge + fake stones revealed)
+	GameManager.skin = "ninja"
+	await _room_shot(4, 0.75, "s6_hint", true)
+	GameManager.skin = "blob"
+	main.show_screen("skins")
+	await frames(8)
+	await shot("s7_skins")
+	main.show_screen("levels")
+	await frames(8)
+	await shot("s8_rooms")
+
+
+## Plays room n with its bot solution for `secs`, then takes a screenshot.
+func _room_shot(n: int, secs: float, name: String, hint: bool) -> void:
+	main.play_level(str(n))
+	await frames(6)
+	var gs: Node = main.current
+	if hint:
+		gs._reveal()
+	var bot := Bot.new(gs.lv["solve"])
+	for i in int(secs * 120):
+		bot.think(gs.world)
+		gs.sim(1, bot.dir, bot.jump)
+		if i % 6 == 0:
+			await get_tree().process_frame
+	await frames(2)
+	await shot(name)

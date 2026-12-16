@@ -101,7 +101,12 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
         run: |
-          ~/godot/godot --headless --path . --export-release "Android AAB" export/trickdoor-unsigned.aab 2>&1 | tee export-aab.log
+          # retry: Maven Central sometimes answers 429 "Too Many Requests" to shared CI machines
+          for try in 1 2 3; do
+            ~/godot/godot --headless --path . --export-release "Android AAB" export/trickdoor-unsigned.aab 2>&1 | tee export-aab.log
+            test -s export/trickdoor-unsigned.aab && break
+            echo "Bundle export failed (try $try), waiting before retrying..."; sleep $((try * 40))
+          done
           test -s export/trickdoor-unsigned.aab
           ls -la export
 
