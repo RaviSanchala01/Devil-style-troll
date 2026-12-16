@@ -169,6 +169,7 @@ func _process(delta: float) -> void:
 			d = demo_bot.dir
 			j = demo_bot.jump
 		world.step(d, j)
+		pad.step_done()
 		_drain_events()
 		if world.dead or world.won:
 			break

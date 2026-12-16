@@ -74,11 +74,23 @@ func dir() -> int:
 	return (1 if r else 0) - (1 if l else 0)
 
 
+## A quick tap can go down AND up between two game steps; _tap_steps keeps it "held"
+## for a couple of steps so the jump is never lost (call step_done() after each step).
+var _tap_steps := 0
+const TAP_MIN_STEPS := 3      # 3 steps of 1/120 s = 25 ms: a small hop, like a real tap
+
+
 func jump_held() -> bool:
-	return jump or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+	return jump or _tap_steps > 0 or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W)
+
+
+func step_done() -> void:
+	if _tap_steps > 0:
+		_tap_steps -= 1
 
 
 func release_all() -> void:
+	_tap_steps = 0
 	_touches.clear()
 	_rocker_x.clear()
 	_recount()
@@ -145,6 +157,7 @@ func _recount() -> void:
 	if jump != _was_jump:
 		_press_anim("jump", jump)
 		if jump:
+			_tap_steps = TAP_MIN_STEPS
 			_buzz()
 	_was_rocker = r_on
 	_was_jump = jump
@@ -164,6 +177,11 @@ func _press_anim(which: String, down: bool) -> void:
 func _buzz() -> void:
 	if GameManager.haptics_on and OS.has_feature("mobile"):
 		Input.vibrate_handheld(12)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		release_all()
 
 
 func _process(delta: float) -> void:

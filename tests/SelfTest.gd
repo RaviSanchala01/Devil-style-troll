@@ -443,6 +443,21 @@ func _test_ui() -> void:
 	_touch(pad, 1, jr.position - Vector2(10, 10), true)
 	check(pad.jump_held(), "jump pill has an extended hit margin")
 	_touch(pad, 1, Vector2.ZERO, false)
+	pad.release_all()
+	# quick tap: down + up before the game takes a step -> the jump must still happen
+	var w0: World = gs.world
+	gs.sim(40, 0, false)   # settle on the floor
+	var y0: float = w0.pos.y
+	_touch(pad, 2, jr.get_center(), true)
+	_touch(pad, 2, jr.get_center(), false)
+	check(not pad.jump and pad.jump_held(), "a quick tap still counts as a jump press")
+	var top := y0
+	for i in 30:
+		w0.step(0, pad.jump_held())
+		pad.step_done()
+		top = minf(top, w0.pos.y)
+	check(top < y0 - 10.0, "a quick tap makes the stickman hop (%.0f px)" % (y0 - top))
+	check(not pad.jump_held(), "the tap is released after a few steps")
 	await shot("02b_controls")
 	# hint
 	var h0 := GameManager.hints
