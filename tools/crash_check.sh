@@ -27,7 +27,7 @@ while [ "$(date +%s)" -lt "$END" ]; do
     RESTARTS=$((RESTARTS + 1))
     echo "game process gone at $(date +%T) (restart $RESTARTS)" | tee -a gone.txt
     echo "--- why (last ActivityManager / ad / crash lines) ---"
-    tail -n 4000 logcat.txt | grep -E "trickdoor|AdActivity|Fatal signal|FATAL EXCEPTION|lowmemorykiller|am_kill|has died|START u0|Force finishing|ANR" | grep -vE "GMA Debug|GoogleMobileAdsNetwork" | tail -25 | cut -c1-240
+    tail -n 4000 logcat.txt | grep -E "trickdoor|uzzle\.trickdoor|lowmemorykiller|lmkd|Kill '|am_kill|Fatal signal|FATAL EXCEPTION|ANR|signal 9|Out of memory" | grep -vE "GMA Debug|GoogleMobileAdsNetwork|ConnectivityService" | tail -45 | cut -c1-240
     launch; sleep 15
   fi
 done
