@@ -52,8 +52,15 @@ var login: Dictionary = {"last_date": "", "day": 0}
 var stats: Dictionary = {"wins": 0, "skips_used": 0, "hints_used": 0, "daily_wins": 0}
 
 
+## Test builds (the GitHub test APK is a debug build) open rooms up to here, so new rooms can
+## be tried without playing everything before them. Release/Play builds are never affected.
+const TEST_UNLOCK := 40
+
+
 func _ready() -> void:
 	load_game()
+	if OS.is_debug_build() and not OS.get_cmdline_user_args().has("--selftest") and not Engine.is_editor_hint():
+		unlocked = maxi(unlocked, TEST_UNLOCK)
 	if first_play_unix == 0:
 		first_play_unix = now()
 		coins = LiveOps.get_int("economy.startCoins", START_COINS)

@@ -58,6 +58,15 @@ func _run() -> void:
 			await _store_shots(a.substr(13))
 			get_tree().quit(0)
 			return
+		if a.begins_with("--roomshots="):   # --roomshots=/dir:34,35,37  (start + halfway + 85% of each)
+			var parts := a.substr(12).split(":")
+			shots_dir = parts[0]
+			GameManager.unlocked = 99
+			for n in parts[1].split(","):
+				for f in [0.02, 0.5, 0.85]:
+					await _room_shot_frac(int(n), f, "room%s_%02d" % [n, int(f * 100)])
+			get_tree().quit(0)
+			return
 	print("== Trick Door self-test ==")
 	_fresh()
 	_test_physics()
@@ -194,7 +203,7 @@ func _test_endless() -> void:
 	print("-- endless")
 	check(Levels.is_hard(15) and Levels.is_hard(22) and Levels.is_hard(29) and Levels.is_hard(36) and not Levels.is_hard(16), "hard rooms at 15, then every 7th")
 	check(Levels.handmade_index(14) == 14 and Levels.handmade_index(16) == 15 and Levels.handmade_index(33) == 30, "hand-made rooms fill the slots between hard rooms")
-	check(Levels.is_generated(34) and Levels.is_generated(15), "after the hand-made rooms (and for every hard room) rooms are generated")
+	check(Levels.is_generated(Levels.count() + Levels.hard_before(60) + 1) and Levels.is_generated(15) and not Levels.is_generated(34), "after the hand-made rooms (and for every hard room) rooms are generated")
 	var t0 := Time.get_ticks_msec()
 	var bad := []
 	var maps := {}
@@ -215,9 +224,9 @@ func _test_endless() -> void:
 			floors += 1
 	check(tower["hard"] and floors == 3, "hard room 36 is a 3-floor tower")
 	check(Levels.find_char(tower, "D").y < 6, "tower door is on the top floor")
-	check(RoomGen.make(37, false)["map"] == maps[37], "same room number = same room for everybody")
+	check(RoomGen.make(38, false)["map"] == maps[38], "same room number = same room for everybody")
 	var naive_ok := true
-	for n in [34, 35, 37, 40, 43]:
+	for n in [38, 39, 40, 43, 44]:
 		var lv := RoomGen.make(n, Levels.is_hard(n))
 		var d := Levels.find_char(lv, "D")
 		if Bot.play(lv, [["go", d.x + 0.5]], 0, 25.0)["won"]:

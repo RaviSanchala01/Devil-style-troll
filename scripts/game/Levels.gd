@@ -10,11 +10,11 @@ const WORLDS := [
 	{"name": "Trust Issues", "bg": "#F6B26B", "bg2": "#F9CB9C", "block": "#3B2A3F", "accent": "#E8743B"},
 	{"name": "Sweet Lies", "bg": "#8FD3C9", "bg2": "#C8EDE6", "block": "#24324A", "accent": "#2EB89A"},
 	{"name": "Devil's Den", "bg": "#E27D9C", "bg2": "#F4B6C8", "block": "#2B1B33", "accent": "#C2185B"},
+	{"name": "Long Way Home", "bg": "#6E6266", "bg2": "#8A7E82", "block": "#2A0A0E", "accent": "#E53935"},
 ]
 const PER_WORLD := 10
 
 static var _cache: Array = []
-
 
 ## Number of HAND-MADE rooms. The game itself is endless:
 ##   - hard rooms (15, then every 7th) are generated multi-story towers,
@@ -23,10 +23,8 @@ static var _cache: Array = []
 static func count() -> int:
 	return all().size()
 
-
 static func is_hard(n: int) -> bool:
 	return RoomGen.is_hard(n)
-
 
 ## How many hard (tower) slots there are up to and including room n.
 static func hard_before(n: int) -> int:
@@ -36,7 +34,6 @@ static func hard_before(n: int) -> int:
 		return 0
 	return (n - start) / every + 1
 
-
 ## Index into the hand-made list for room n, or -1 if room n is generated.
 static func handmade_index(n: int) -> int:
 	if is_hard(n):
@@ -44,14 +41,11 @@ static func handmade_index(n: int) -> int:
 	var i := n - hard_before(n)
 	return i if i >= 1 and i <= count() else -1
 
-
 static func is_generated(n: int) -> bool:
 	return handmade_index(n) < 0
 
-
 static func world_of(n: int) -> Dictionary:
 	return WORLDS[((n - 1) / PER_WORLD) % WORLDS.size()]
-
 
 ## Section name for the rooms list / home card.
 static func world_name(n: int) -> String:
@@ -60,14 +54,12 @@ static func world_name(n: int) -> String:
 		return str(WORLDS[w]["name"])
 	return "Endless · %d-%d" % [w * PER_WORLD + 1, (w + 1) * PER_WORLD]
 
-
 ## Room title without building the room (cheap; used by menus).
 static func title(n: int) -> String:
 	var i := handmade_index(n)
 	if i < 0:
 		return RoomGen.room_name(n, is_hard(n))
 	return str(all()[i - 1]["name"])
-
 
 static func get_level(n: int) -> Dictionary:
 	n = maxi(1, n)
@@ -79,7 +71,6 @@ static func get_level(n: int) -> Dictionary:
 	lv["hard"] = false
 	return lv
 
-
 static func all() -> Array:
 	if _cache.is_empty():
 		for i in RAW.size():
@@ -88,7 +79,6 @@ static func all() -> Array:
 			lv["map"] = room(lv["map"])
 			_cache.append(lv)
 	return _cache
-
 
 ## Bottom-aligns a partial map to 18 rows of 32 characters.
 static func room(rows: Array) -> Array:
@@ -102,7 +92,6 @@ static func room(rows: Array) -> Array:
 		out.append(s.substr(0, World.COLS))
 	return out
 
-
 ## Finds a map character (first hit) as Vector2i, or (-1,-1).
 static func find_char(lv: Dictionary, ch: String) -> Vector2i:
 	var rows: Array = lv["map"]
@@ -111,7 +100,6 @@ static func find_char(lv: Dictionary, ch: String) -> Vector2i:
 		if x >= 0:
 			return Vector2i(x, y)
 	return Vector2i(-1, -1)
-
 
 const RAW := [
 	# ------------------------------------------------------------------ World 1
@@ -503,4 +491,99 @@ const RAW := [
 		{"if": [28, 6, 29, 9], "after": 1, "do": [["door", 2, 14]]},
 		{"if": [21, 10, 26, 14], "after": 2, "do": [["saw", "s"]]}],
 	 "solve": [["run", 5.6], ["jump", 9.5], ["run", 23.4], ["hold", 1, 1.1], ["go", 28.5], ["run", 27.4], ["jump", 21.0], ["dodge", "s", 2.2, 9.0], ["run", 8.4], ["jump", 4.5], ["go", 2.5]]},
+
+	# ---- World 4 "Long Way Home": rage rooms (Ravi's reel, 23 Dec). One long winding route,
+	# 4-8 traps along it, the meanest near the end, some only once you've learned the room. ----
+	{"name": "The Long Way Down", "tip": "Stop before the pillar. On the last floor, don't jump high.",
+	 "map": [
+		"####################cc##########",
+		"####################cc##########",
+		"#..............................#",
+		"#.P............................#",
+		"#................t.............#",
+		"#######.#..a..#.###########....#",
+		"#######^#^^#^^#^###########....#",
+		"###########################....#",
+		"#..............................#",
+		"#..............................#",
+		"#....s.........................#",
+		"#...####..#..#..e..#.###########",
+		"#...####^^^^^^^^^^^^^###########",
+		"#..............................#",
+		"#..............................#",
+		"#............................D.#",
+		"##############z#################",
+		"##############^#################"],
+	 "g": {"t": "hspike:up", "s": "hspike:up"},
+	 "t": [{"stand": "a", "delay": 0.3, "do": [["drop", "a"]]},
+		{"if": [14, 2, 15, 4], "air": true, "deaths": 2, "do": [["pop", "t"]]},
+		{"if": [19, 2, 19, 4], "do": [["move", "c", 0, 3, 14]]},
+		{"if": [19, 2, 19, 4], "delay": 1.3, "do": [["move", "c", 0, -3, 6]]},
+		{"stand": "e", "delay": 0.35, "do": [["drop", "e"]]},
+		{"if": [6, 8, 7, 10], "do": [["pop", "s"]]},
+		{"if": [22, 13, 30, 15], "do": [["door", 2, 15]]},
+		{"if": [13, 13, 16, 15], "after": 6, "do": [["drop", "z"]]}],
+	 "solve": [["jump", 8.5, 6.2], ["jump", 11.5], ["jump", 14.5], ["jump", 16.2], ["jump", 18.6], ["go", 19.3], ["wait", 2.2],
+		["go", 28.5], ["go", 21.5], ["hop", 19.5], ["jump", 16.5, 19.2], ["jump", 13.5, 16.2], ["jump", 10.5, 13.2], ["jump", 7.2, 10.2],
+		["jump", 2.5, 6.45], ["wait", 0.6], ["go", 22.4], ["go", 15.6], ["hop", 13.2], ["go", 2.5]],
+	 "naive": [["jump", 8.5, 6.2], ["jump", 11.5], ["jump", 14.5], ["jump", 17.5], ["go", 29.5]]},
+
+	{"name": "Up, Up and Nope", "tip": "The last step moves. Jump past where it is. The door gets shy.",
+	 "map": [
+		"################################",
+		"#..............................#",
+		"#..............................#",
+		"#............................D.#",
+		"#....................#z#########",
+		"#....................#^#########",
+		"#.................b..###########",
+		"#....................###########",
+		"#...............#....###########",
+		"#....................###########",
+		"#............#.......###########",
+		"#....................###########",
+		"#.........a..........###########",
+		"#....................###########",
+		"#......#.............###########",
+		"#.P..................###########",
+		"######^^^^^^^^^^^^^^^###########",
+		"################################"],
+	 "t": [{"stand": "a", "delay": 0.3, "do": [["drop", "a"]]},
+		{"if": [16, 5, 18, 8], "air": true, "do": [["move", "b", 1, 0, 20]]},
+		{"if": [21, 1, 21, 3], "do": [["drop", "z"]]},
+		{"if": [27, 1, 28, 3], "do": [["door", 25, 3]]}],
+	 "solve": [["go", 5.3], ["jump", 7.5], ["jump", 10.5, 7.8], ["jump", 13.5, 10.8], ["jump", 16.5, 13.8], ["jump", 19.5, 16.8],
+		["jump", 21.6], ["jump", 24.5, 21.7], ["go", 27.6], ["go", 25.5]],
+	 "naive": [["go", 5.3], ["jump", 7.5], ["jump", 10.5], ["jump", 13.5], ["jump", 16.5], ["jump", 18.5], ["jump", 21.6], ["go", 29.5]]},
+
+	{"name": "One More Try", "tip": "It remembers you. Every try, one more surprise.",
+	 "map": [
+		"################################",
+		"##########cc####################",
+		"#..............................#",
+		"#.P............................#",
+		"#..............s...............#",
+		"#####a###################.....##",
+		"#####^###################.....##",
+		"#########################.....##",
+		"#########################.....##",
+		"#########################.....##",
+		"#########################.....##",
+		"#########################.....##",
+		"#########################.....##",
+		"#..............................#",
+		"#..............................#",
+		"#.D............................#",
+		"########z#######################",
+		"########^#######################"],
+	 "g": {"s": "hspike:up"},
+	 "t": [{"if": [4, 2, 4, 4], "do": [["drop", "a"]]},
+		{"if": [13, 2, 14, 4], "deaths": 1, "do": [["pop", "s"]]},
+		{"if": [9, 2, 9, 4], "deaths": 2, "do": [["move", "c", 0, 3, 14]]},
+		{"if": [9, 2, 9, 4], "deaths": 2, "delay": 1.3, "do": [["move", "c", 0, -3, 6]]},
+		{"if": [10, 13, 10, 15], "deaths": 3, "do": [["drop", "z"]]},
+		{"if": [3, 13, 5, 15], "deaths": 4, "do": [["door", 29, 15]]}],
+	 "solve": [["go", 4.4], ["jump", 6.6], ["go", 9.3], ["wait", 2.2], ["go", 14.2], ["jump", 16.6], ["go", 27.0], ["wait", 0.8],
+		["go", 9.4], ["jump", 6.6], ["go", 3.6], ["go", 7.5], ["jump", 9.6], ["go", 29.5]],
+	 "naive": [["go", 29.5]]},
 ]
