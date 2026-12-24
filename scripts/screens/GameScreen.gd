@@ -71,6 +71,9 @@ func _ready() -> void:
 	if lv.get("hard", false):
 		_show_tip("HARD ROOM: three floors. Springs take you up, pits drop you down.")
 		_tip_shown = false
+	elif lv.get("rage", false) and key != "daily":
+		_show_tip("☠ RAGE ROOM: long way, lots of tricks. You WILL die. Good luck.")
+		_tip_shown = false   # the room's real tip still comes after a few deaths
 	if key == "1" and not GameManager.tutorial_done:
 		_tutorial = UITheme.label("◀ ▶  move      ▲  jump      Reach the door!", 46, Color.WHITE, Color("#2B1B33"), HORIZONTAL_ALIGNMENT_CENTER)
 		_tutorial.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -91,7 +94,7 @@ func _build_hud() -> void:
 	pause.pressed.connect(show_pause)
 	top.add_child(pause)
 	top.add_child(MusicManager.make_toggle(76))
-	var title := "%s  %s" % [("DAILY" if key == "daily" else ("⚠ HARD ROOM " if lv.get("hard", false) else "ROOM ") + key), str(lv["name"]).to_upper()]
+	var title := "%s  %s" % [("DAILY" if key == "daily" else ("⚠ HARD ROOM " if lv.get("hard", false) else ("☠ RAGE ROOM " if lv.get("rage", false) else "ROOM ")) + key), str(lv["name"]).to_upper()]
 	var tl := UITheme.label(title, 34, Color.WHITE, Color("#2B1B33"))
 	top.add_child(tl)
 	_deaths_pill = UITheme.pill("0", Color(0.1, 0.07, 0.13, 0.8), Color(0, 0, 0, 0.6), "skull", 32)

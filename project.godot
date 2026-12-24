@@ -18,7 +18,7 @@ mediation/unity_ads=true
 
 config/name="Trick Door: Troll Levels"
 config/description="Every door lies. A troll platformer of fake floors, running doors and sneaky traps."
-config/version="1.0.7"
+config/version="1.0.8"
 run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 boot_splash/bg_color=Color(0.113725, 0.117647, 0.172549, 1)

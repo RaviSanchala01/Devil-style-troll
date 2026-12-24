@@ -128,7 +128,8 @@ func stars_for_deaths(d: int, hard: bool = false) -> int:
 func finish_level(key: String, skipped: bool = false) -> Dictionary:
 	var d := deaths_on(key)
 	var hard := key != "daily" and Levels.is_hard(int(key))
-	var stars := 1 if skipped else stars_for_deaths(d, hard)
+	var rage: bool = key != "daily" and not hard and bool(Levels.get_level(int(key)).get("rage", false))
+	var stars := 1 if skipped else stars_for_deaths(d, hard or rage)   # rage rooms: same lenient stars as hard
 	var res := {"deaths": d, "stars": stars, "coins": 0, "first": false, "streak_bonus": 0, "skipped": skipped, "hard": hard}
 	levels_played += 1
 	stats["wins"] = int(stats.get("wins", 0)) + 1

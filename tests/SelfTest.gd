@@ -191,19 +191,38 @@ func _test_levels() -> void:
 			shaky.append("%d:%d/6" % [n, wins])
 	check(shaky.is_empty(), "rooms forgive sloppy timing %s" % str(shaky))
 	# deaths change the room (troll phases)
-	var lv6 := Levels.get_level(6)
+	var phased := 0
+	var ti := -1
+	for n in range(1, Levels.count() + 1):
+		var lvx: Dictionary = Levels.all()[n - 1]
+		var ts: Array = lvx.get("t", [])
+		for i in ts.size():
+			if int(ts[i].get("deaths", 0)) == 1:
+				phased = n
+				ti = i
+				break
+		if phased > 0:
+			break
+	var lv6: Dictionary = Levels.all()[phased - 1]
 	var w0 := World.new()
 	w0.setup(lv6, 0)
 	var w1 := World.new()
 	w1.setup(lv6, 1)
-	check(not w0._trap_active(w0.traps[1]) and w1._trap_active(w1.traps[1]), "room 6 adds a new trap after the first death")
+	check(phased > 0 and not w0._trap_active(w0.traps[ti]) and w1._trap_active(w1.traps[ti]), "a room adds a new trap after the first death (%s)" % lv6.get("name", "?"))
+
+
+func _first_generated() -> int:
+	var n := 15
+	while not Levels.is_generated(n) or Levels.is_hard(n):
+		n += 1
+	return n
 
 
 func _test_endless() -> void:
 	print("-- endless")
 	check(Levels.is_hard(15) and Levels.is_hard(22) and Levels.is_hard(29) and Levels.is_hard(36) and not Levels.is_hard(16), "hard rooms at 15, then every 7th")
 	check(Levels.handmade_index(14) == 14 and Levels.handmade_index(16) == 15 and Levels.handmade_index(33) == 30, "hand-made rooms fill the slots between hard rooms")
-	check(Levels.is_generated(Levels.count() + Levels.hard_before(60) + 1) and Levels.is_generated(15) and not Levels.is_generated(34), "after the hand-made rooms (and for every hard room) rooms are generated")
+	check(Levels.is_generated(Levels.count() + Levels.hard_before(60) + 1) and Levels.is_generated(15) and not Levels.is_generated(34) and _first_generated() == 42, "after the hand-made rooms (and for every hard room) rooms are generated")
 	var t0 := Time.get_ticks_msec()
 	var bad := []
 	var maps := {}
@@ -224,9 +243,10 @@ func _test_endless() -> void:
 			floors += 1
 	check(tower["hard"] and floors == 3, "hard room 36 is a 3-floor tower")
 	check(Levels.find_char(tower, "D").y < 6, "tower door is on the top floor")
-	check(RoomGen.make(38, false)["map"] == maps[38], "same room number = same room for everybody")
+	var g1 := _first_generated()
+	check(RoomGen.make(g1, false)["map"] == maps[g1], "same room number = same room for everybody")
 	var naive_ok := true
-	for n in [38, 39, 40, 43, 44]:
+	for n in [_first_generated(), _first_generated() + 1, 47, 48]:
 		var lv := RoomGen.make(n, Levels.is_hard(n))
 		var d := Levels.find_char(lv, "D")
 		if Bot.play(lv, [["go", d.x + 0.5]], 0, 25.0)["won"]:
