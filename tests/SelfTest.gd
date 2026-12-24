@@ -62,8 +62,13 @@ func _run() -> void:
 			var parts := a.substr(12).split(":")
 			shots_dir = parts[0]
 			GameManager.unlocked = 99
+			var fr := [0.02, 0.5, 0.85]
+			if parts.size() > 2:   # optional custom fractions: /dir:13,23:0.1,0.12,0.27
+				fr = []
+				for v in parts[2].split(","):
+					fr.append(float(v))
 			for n in parts[1].split(","):
-				for f in [0.02, 0.5, 0.85]:
+				for f in fr:
 					await _room_shot_frac(int(n), f, "room%s_%02d" % [n, int(f * 100)])
 			get_tree().quit(0)
 			return
