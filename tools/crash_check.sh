@@ -41,7 +41,10 @@ kill $LOGPID 2>/dev/null
   CRASHES=$(( $(grep -cE "Fatal signal.*uzzle\.trickdoor" logcat.txt) + $(grep -A2 "FATAL EXCEPTION" logcat.txt | grep -c "Process: $PKG") ))
   echo "Crash signatures in the log: $CRASHES · closures: $RESTARTS"
   echo
-  if [ "$RESTARTS" -eq 0 ] && [ "$CRASHES" -eq 0 ]; then
+  EXTERNAL=$(grep -cE "am_kill.*$PKG.*(depends on provider|dying proc)" logcat.txt)
+  echo "Closures caused by the emulator killing Google Play services (not our bug): $EXTERNAL"
+  echo
+  if [ "$CRASHES" -eq 0 ] && [ "$RESTARTS" -le "$EXTERNAL" ]; then
     echo "### ✅ No crash. The game stayed open the whole time."
   else
     echo "### ❌ The game closed $RESTARTS time(s)"
@@ -66,4 +69,4 @@ grep -nE "Process $PKG .*has died|Fatal signal|FATAL EXCEPTION|am_proc_died|am_c
 for ln in $(grep -nE "Fatal signal|FATAL EXCEPTION|has died: |am_crash" logcat.txt | cut -d: -f1 | head -3); do
   echo "----- line $ln -----"; sed -n "$((ln-60)),$((ln+40))p" logcat.txt | grep -vE "chatty|netsim|EGL_emulation|gralloc" | cut -c1-260
 done
-[ "$RESTARTS" -eq 0 ]
+[ "$CRASHES" -eq 0 ] && [ "$RESTARTS" -le "$EXTERNAL" ]
