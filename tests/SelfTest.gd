@@ -58,6 +58,14 @@ func _run() -> void:
 			await _store_shots(a.substr(13))
 			get_tree().quit(0)
 			return
+		if a.begins_with("--clips="):   # --clips=13:naive:3.5,7:solve:6  (record with --write-movie)
+			MusicManager.set_on(false)   # sound effects only; the video gets one continuous music track
+			MusicManager.make_stream(MusicManager.render()).save_to_wav("/tmp/trickdoor-music-loop.wav")
+			for spec in a.substr(8).split(","):
+				var p := spec.split(":")
+				await _clip(int(p[0]), p[1], float(p[2]))
+			get_tree().quit(0)
+			return
 		if a.begins_with("--roomshots="):   # --roomshots=/dir:34,35,37  (start + halfway + 85% of each)
 			var parts := a.substr(12).split(":")
 			shots_dir = parts[0]
@@ -716,6 +724,25 @@ func _room_shot(n: int, secs: float, name: String, hint: bool) -> void:
 
 
 ## Like _room_shot, but at a fraction of the bot's full solve time; hides the tip banner.
+func _clip(n: int, mode: String, secs: float) -> void:
+	_fresh()
+	GameManager.unlocked = 99
+	main.play_level(str(n))
+	await frames(2)
+	var gs: Node = main.current
+	if mode == "solve":   # the solve scripts expect every trap phase switched on
+		gs.world = World.new()
+		gs.world.setup(gs.lv, 99)
+		gs.view.set_world(gs.world, gs._palette())
+	if gs._banner and is_instance_valid(gs._banner):
+		gs._banner.queue_free()   # keep the room clear for the video
+	gs.auto_bot = Bot.new(gs.lv[mode])
+	print("CLIP_START %d %s %d" % [n, mode, Engine.get_frames_drawn()])
+	await get_tree().create_timer(secs).timeout
+	print("CLIP_END %d %s %d" % [n, mode, Engine.get_frames_drawn()])
+	gs.auto_bot = null
+
+
 func _room_shot_frac(n: int, frac: float, name: String) -> void:
 	var lv := Levels.get_level(n)
 	var total: float = Bot.play(lv, lv["solve"], 99, 70.0)["time"]

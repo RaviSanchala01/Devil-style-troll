@@ -13,6 +13,7 @@ var world: World
 var view: WorldView
 var pad: TouchControls
 var demo_bot: Bot = null
+var auto_bot: Bot = null   # test/video only: plays like a person (real deaths, texts, counter)
 const OFFERS_W := 446.0
 const OFFERS_Y := 130.0
 const TIP_SIDE := 120.0       # tip bar width taken by the bulb icon + padding
@@ -175,6 +176,10 @@ func _process(delta: float) -> void:
 			demo_bot.think(world)
 			d = demo_bot.dir
 			j = demo_bot.jump
+		elif auto_bot != null:
+			auto_bot.think(world)
+			d = auto_bot.dir
+			j = auto_bot.jump
 		world.step(d, j)
 		pad.step_done()
 		_drain_events()
